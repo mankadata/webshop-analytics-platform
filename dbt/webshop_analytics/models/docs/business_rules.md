@@ -73,3 +73,52 @@ their cost was 0. With the stock movement fallback the margin is a stable ~23 %.
 **Applied in:** `dim_products` (`avg_unit_cost_eur`, `cost_source`); guarded by the
 warning test `assert_gross_margin_in_range` (monthly margin between 10 % and 40 %).
 {% enddocs %}
+
+{% docs rule_no_filtering_in_staging %}
+**Rule:** staging models only rename, cast and standardise. No row is filtered out.
+
+**Why:** staging stays a one-to-one copy of the source, so every row can be traced and
+counted, and every later exclusion is visible and explained.
+
+**Applied in:** all `stg_` models.
+{% enddocs %}
+
+{% docs rule_net_revenue %}
+**Rule:** official revenue comes from the ERP, not from the shop: invoiced net amount plus
+credit notes, converted to EUR at the order-day rate. Only invoiced orders are revenue.
+
+**Why:** the shop shows what customers ordered, the ERP shows what was actually invoiced -
+finance reports the ERP figure.
+
+**Applied in:** `int_shop__orders_enriched`, used by `fct_orders` and `fct_monthly_revenue`.
+{% enddocs %}
+
+{% docs rule_new_customer %}
+**Rule:** an order is a first order when it is the person's first *invoiced* order.
+Cancelled orders are not counted.
+
+**Why:** otherwise people with only cancelled orders would count as new customers
+(4,405 people ordered, but only 4,385 bought), and CAC would look too good.
+
+**Applied in:** `int_shop__orders_enriched` (`customer_order_number`), used by
+`fct_orders.is_first_order` and the marketing and CRM marts.
+{% enddocs %}
+
+{% docs rule_vat %}
+**Rule:** the VAT rate depends on the shipping country: HU 27 %, AT 20 %, CZ 21 %, DE 19 %,
+PL 23 %, SK 23 %, RO 19 % until 2025-07-31 and 21 % from 2025-08-01.
+
+**Why:** a wrong rate means wrong net revenue and a wrong tax report. Rounding differences
+(max 2 cents) are accepted.
+
+**Applied in:** checked by the test `assert_vat_rate_matches_country`.
+{% enddocs %}
+
+{% docs rule_order_item_allocation %}
+**Rule:** ERP invoices are per order, not per line. The invoiced net amount is allocated to
+the valid order lines by their share of the order value.
+
+**Why:** product and category revenue must add up to the order revenue.
+
+**Applied in:** `fct_order_items`; checked by the test `assert_order_lines_add_up_to_orders`.
+{% enddocs %}
