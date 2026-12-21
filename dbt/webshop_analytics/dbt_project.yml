@@ -25,12 +25,32 @@ models:
     staging:
       +schema: staging
       +materialized: view
+      +tags: [staging]
+      +meta: {layer: staging, owner: analytics_engineering}
     intermediate:
       +schema: intermediate
       +materialized: view
+      +tags: [intermediate]
+      +meta: {layer: intermediate, owner: analytics_engineering}
     marts:
       +schema: marts
       +materialized: table
+      +tags: [marts]
+      +meta: {layer: marts}
+      core:
+        +meta: {owner: analytics_engineering, consumers: all_teams}
+      finance:
+        +tags: [finance]
+        +meta: {owner: finance_team}
+      marketing:
+        +tags: [marketing]
+        +meta: {owner: marketing_team}
+      operations:
+        +tags: [operations]
+        +meta: {owner: operations_team}
+      crm:
+        +tags: [crm]
+        +meta: {owner: crm_team}
 
 seeds:
   webshop_analytics:
