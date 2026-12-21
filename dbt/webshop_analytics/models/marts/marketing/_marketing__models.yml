@@ -1,13 +1,21 @@
 version: 2
 
+# Marketing mart: channel performance for the Marketing team.
+
 models:
   - name: fct_marketing_channel_monthly
-    description: Spend, sessions, conversion, new customers, ROAS and CAC per month and channel.
+    description: >
+      Marketing performance per month and channel - spend, sessions, conversion, orders,
+      new customers, ROAS and CAC. Grain: one row per month x marketing channel (every
+      combination that appears in ad spend, web sessions or orders).
     data_tests:
       - unique:
           column_name: "month || '|' || channel"
     columns:
+      - name: month
+        description: First day of the month.
       - name: channel
+        description: '{{ doc("col_marketing_channel") }}'
         data_tests:
           - not_null
           - relationships:
@@ -15,4 +23,27 @@ models:
                 to: ref('dim_channels')
                 field: channel
       - name: spend_eur
+        description: Ad spend in EUR (0 for channels without ads).
         data_tests: [non_negative]
+      - name: impressions
+        description: How many times the ads were shown.
+      - name: clicks
+        description: How many times the ads were clicked.
+      - name: sessions
+        description: Web sessions that started from the channel.
+      - name: sessions_with_purchase
+        description: Sessions that ended with a purchase.
+      - name: conversion_rate
+        description: Sessions with purchase / sessions.
+      - name: orders
+        description: Orders attributed to the channel.
+      - name: new_customers
+        description: First orders of new customers. {{ doc("rule_new_customer") }}
+      - name: net_revenue_eur
+        description: '{{ doc("col_net_revenue_eur") }}'
+      - name: gross_margin_eur
+        description: Gross margin of the attributed orders, EUR.
+      - name: roas
+        description: Return on ad spend = net revenue / ad spend. Null without spend.
+      - name: cac_eur
+        description: Customer acquisition cost = ad spend / new customers, EUR. Null without new customers.

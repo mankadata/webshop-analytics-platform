@@ -1,120 +1,298 @@
 version: 2
 
-# Schema tests for the core marts: keys are unique and present, codes come from a
-# known list, and every fact row points to an existing dimension row.
+# Core marts: conformed dimensions and the central facts, shared by every team.
+# Schema tests: keys are unique and present, codes come from a known list, and
+# every fact row points to an existing dimension row.
 
 models:
   - name: dim_date
-    description: Calendar dimension, one row per day (2025-2026).
+    description: >
+      Calendar dimension. Grain: one row per day, 2025-01-01 to 2026-12-31, so every
+      fact can join on a date.
     columns:
       - name: date_day
+        description: The calendar day (key).
         data_tests: [unique, not_null]
+      - name: year
+        description: Calendar year.
+      - name: quarter
+        description: Quarter, 1-4.
+      - name: month
+        description: Month number, 1-12.
+      - name: year_month
+        description: Month as text, e.g. '2026-03'.
+      - name: month_name
+        description: Month name, e.g. March.
+      - name: iso_year
+        description: ISO year (the year the ISO week belongs to).
+      - name: iso_week
+        description: ISO week number, 1-53.
+      - name: day_of_week
+        description: ISO day of the week, 1 = Monday ... 7 = Sunday.
+      - name: day_name
+        description: Day name, e.g. Monday.
+      - name: is_weekend
+        description: True on Saturday and Sunday.
+      - name: first_day_of_month
+        description: First day of the month; joins to the monthly marts.
 
   - name: dim_products
-    description: Product dimension, one row per product (latest version) with average purchase cost.
+    description: >
+      Product dimension. Grain: one row per product (latest version), with the average
+      purchase cost in EUR for margin calculations. {{ doc("rule_unit_cost") }}
     columns:
       - name: product_id
+        description: '{{ doc("col_product_id") }}'
         data_tests: [unique, not_null]
       - name: sku
+        description: Product code, e.g. WSP-ELE-00137.
         data_tests: [unique, not_null]
+      - name: product_name
+        description: Product name.
       - name: category_code
+        description: Category code - BEA, BOO, ELE, HOM, SPO or TOY.
         data_tests:
           - not_null
           - accepted_values:
               arguments:
                 values: [BEA, BOO, ELE, HOM, SPO, TOY]
-      - name: avg_unit_cost_eur
-        data_tests: [not_null, non_negative]
-      - name: cost_source
-        data_tests:
-          - accepted_values:
-              arguments:
-                values: [purchase_orders, stock_movements]
+      - name: category_name
+        description: Category name, e.g. Electronics.
+      - name: brand
+        description: Brand of the product.
       - name: supplier_code
+        description: Supplier of the product; joins to dim_suppliers.
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_suppliers')
                 field: supplier_code
+      - name: warehouse_code
+        description: Warehouse that stocks the product.
+      - name: list_price_eur
+        description: Current list price in EUR including VAT.
+      - name: avg_unit_cost_eur
+        description: Average purchase cost per unit in EUR, weighted by quantity.
+        data_tests: [not_null, non_negative]
+      - name: cost_source
+        description: Where the cost comes from - purchase_orders (212 products) or stock_movements (23 products sold only from the opening stock).
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [purchase_orders, stock_movements]
+      - name: list_margin_pct
+        description: 1 - unit cost / list price. An indicator only, the list price contains VAT.
+      - name: weight_g
+        description: Weight in grams.
+      - name: is_active
+        description: False when the product is delisted.
+      - name: first_seen_at
+        description: When the product first appeared in the catalogue, UTC.
+      - name: price_changes
+        description: Number of product versions (price changes, delisting).
 
   - name: dim_suppliers
-    description: Supplier dimension, one row per supplier with delivery performance.
+    description: >
+      Supplier dimension. Grain: one row per supplier, with delivery performance.
     columns:
       - name: supplier_code
+        description: Supplier identifier (key).
         data_tests: [unique, not_null]
+      - name: supplier_name
+        description: Name of the supplier company.
+      - name: country_code
+        description: Country of the supplier, ISO code.
+      - name: currency
+        description: Currency the supplier invoices in.
+      - name: payment_terms_days
+        description: Payment deadline in days.
+      - name: purchase_orders
+        description: Number of purchase orders.
+      - name: open_purchase_orders
+        description: Purchase orders not yet received.
+      - name: avg_lead_time_days
+        description: Average days from order to first goods receipt.
+      - name: max_lead_time_days
+        description: Longest lead time in days.
+      - name: late_deliveries
+        description: Purchase orders received after the promised date.
+      - name: purchase_value_eur
+        description: Total purchase value in EUR.
 
   - name: dim_customers
-    description: Customer dimension, one row per real person (no names, e-mails or phones).
+    description: >
+      Customer dimension. Grain: one row per real person - several accounts with the
+      same e-mail are one customer. No names, e-mails, phones or street addresses:
+      personal data stays in the intermediate layer (privacy by design).
+      {{ doc("rule_customer_identity") }}
     columns:
       - name: customer_key
+        description: '{{ doc("col_customer_key") }}'
         data_tests: [unique, not_null]
+      - name: accounts_per_person
+        description: Number of webshop accounts of the person.
+      - name: customer_type
+        description: B2C (private) or B2B (business).
+      - name: country_code
+        description: Country of the person, ISO code.
+      - name: city
+        description: City - kept for regional analysis, without street or postal code.
+      - name: loyalty_tier
+        description: Loyalty programme tier.
+      - name: is_marketing_opt_in
+        description: True when the person agreed to marketing e-mails.
+      - name: signup_at
+        description: Registration time of the oldest account, UTC.
+      - name: order_count
+        description: Number of invoiced orders of the person.
+      - name: first_order_date
+        description: Day of the first invoiced order.
+      - name: last_order_date
+        description: Day of the last invoiced order.
+      - name: lifetime_revenue_eur
+        description: Net revenue of all invoiced orders, EUR (customer lifetime value so far).
+      - name: lifetime_margin_eur
+        description: Gross margin of all invoiced orders, EUR.
       - name: buyer_type
+        description: registered_only (no invoiced order), one_time (1 order) or repeat (2 or more orders).
         data_tests:
           - accepted_values:
               arguments:
                 values: [registered_only, one_time, repeat]
 
   - name: dim_channels
-    description: Marketing channel dimension, one row per channel (paid / owned / earned).
+    description: >
+      Marketing channel dimension. Grain: one row per channel. Built from the utm_channels
+      seed plus the two channels without UTM tags (direct, not_tracked).
     columns:
       - name: channel
+        description: Channel key - paid_search, paid_social, email, organic_search, direct or not_tracked.
         data_tests: [unique, not_null]
+      - name: channel_name
+        description: Display name, e.g. Paid search.
       - name: channel_group
+        description: paid (bought media), owned (own audience, e.g. newsletter), earned (found us for free) or unknown.
         data_tests:
           - accepted_values:
               arguments:
                 values: [paid, owned, earned, unknown]
+      - name: has_ad_spend
+        description: True when the channel has spend in the ad platform reports.
+      - name: ad_platforms
+        description: Ad platforms of the channel, e.g. 'meta_ads, tiktok_ads'.
+      - name: utm_sources
+        description: UTM sources mapped to the channel, e.g. 'adwords, google'.
 
   - name: fct_orders
-    description: Order fact, one row per order, with net revenue, cost of goods and gross margin in EUR.
+    description: >
+      Order fact. Grain: one row per order. Net revenue from the ERP, cost from the average
+      purchase price, so every order carries its own gross margin.
+      {{ doc("rule_net_revenue") }}
     columns:
       - name: order_id
+        description: '{{ doc("col_order_id") }}'
         data_tests: [unique, not_null]
-      - name: customer_key
-        data_tests:
-          - not_null
-          - relationships:
-              arguments:
-                to: ref('dim_customers')
-                field: customer_key
       - name: order_date
+        description: Order day (Budapest calendar); joins to dim_date.
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_date')
                 field: date_day
+      - name: ordered_at
+        description: Order time, UTC.
+      - name: customer_key
+        description: '{{ doc("col_customer_key") }}'
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_key
+      - name: customer_account_id
+        description: The webshop account that placed the order (one person can have several).
+      - name: customer_order_number
+        description: Order number of the person on invoiced orders (1 = first order).
+      - name: is_first_order
+        description: True for the person's first invoiced order. {{ doc("rule_new_customer") }}
       - name: order_status
+        description: Current status of the order.
         data_tests:
           - accepted_values:
               arguments:
                 values: [pending, paid, shipped, delivered, returned, cancelled]
+      - name: is_paid
+        description: True when the order is paid.
+      - name: has_return
+        description: True when at least one line came back.
+      - name: payment_method
+        description: card, paypal, bank_transfer or cash_on_delivery.
+      - name: sales_channel
+        description: web, app or phone.
       - name: marketing_channel
+        description: '{{ doc("col_marketing_channel") }}'
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_channels')
                 field: channel
+      - name: ad_platform
+        description: Ad platform of the session; null for organic and direct.
+      - name: shipping_country
+        description: '{{ doc("col_shipping_country") }}'
+      - name: currency
+        description: Currency the customer paid in.
       - name: reconciliation_status
+        description: Result of the payment reconciliation. {{ doc("rule_payment_reconciliation") }}
         data_tests:
           - accepted_values:
               arguments:
                 values: [matched, not_paid, missing_document, invalid_order_line, underpaid, unexplained]
+      - name: line_count
+        description: Number of valid order lines.
+      - name: units_sold
+        description: Units on the valid order lines.
+      - name: units_returned
+        description: Units that came back.
+      - name: invoiced_net_eur
+        description: Net amount of the ERP invoices, EUR; null for orders without an invoice.
+      - name: credited_net_eur
+        description: '{{ doc("col_returns_eur") }}'
+      - name: net_revenue_eur
+        description: '{{ doc("col_net_revenue_eur") }}'
+      - name: paid_gross_eur
+        description: Amount paid by the customer (VAT included), EUR.
+      - name: cost_of_goods_eur
+        description: '{{ doc("col_cost_of_goods_eur") }} Only the goods that stayed with the customer.'
+      - name: gross_margin_eur
+        description: Net revenue minus cost of goods, EUR.
 
   - name: fct_order_items
-    description: Order line fact, one row per line; ERP revenue allocated to the valid lines.
+    description: >
+      Order line fact. Grain: one row per order line. Invalid lines are kept, flagged and
+      carry no revenue. {{ doc("rule_order_item_allocation") }}
     columns:
       - name: order_item_id
+        description: Order line identifier.
         data_tests: [unique, not_null]
       - name: order_id
+        description: '{{ doc("col_order_id") }}'
         data_tests:
           - relationships:
               arguments:
                 to: ref('fct_orders')
                 field: order_id
-      - name: sales_eur
-        data_tests: [non_negative]
+      - name: order_date
+        description: Order day; joins to dim_date.
+      - name: customer_key
+        description: '{{ doc("col_customer_key") }}'
+      - name: marketing_channel
+        description: '{{ doc("col_marketing_channel") }}'
+      - name: shipping_country
+        description: '{{ doc("col_shipping_country") }}'
       - name: product_id
+        description: '{{ doc("col_product_id") }}'
         data_tests:
           - relationships:
               arguments:
@@ -122,3 +300,20 @@ models:
                 field: product_id
               config:
                 severity: warn      # 35 lines point to unknown products (flagged, DQ10)
+      - name: category_code
+        description: Category of the product.
+      - name: is_valid
+        description: '{{ doc("col_is_valid") }}'
+      - name: dq_issue
+        description: '{{ doc("col_dq_issue") }}'
+      - name: quantity
+        description: Ordered quantity.
+      - name: returned_quantity
+        description: Returned quantity of the line.
+      - name: sales_eur
+        description: Invoiced net sales of the line in EUR (the line's share of the order revenue).
+        data_tests: [non_negative]
+      - name: returns_eur
+        description: Returned part of the line's sales, EUR.
+      - name: cost_of_goods_eur
+        description: '{{ doc("col_cost_of_goods_eur") }} Valid, invoiced lines only.'

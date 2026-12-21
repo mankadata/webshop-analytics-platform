@@ -1,10 +1,16 @@
 version: 2
 
+# CRM marts: customer segments and retention for the CRM team.
+
 models:
   - name: dim_customer_segments
-    description: RFM segment of every customer (real person).
+    description: >
+      RFM segment of every customer (real person). Grain: one row per customer. Recency is
+      measured against the last order date in the data, not today, so the segments stay
+      meaningful even when no new data arrives.
     columns:
       - name: customer_key
+        description: '{{ doc("col_customer_key") }}'
         data_tests:
           - unique
           - not_null
@@ -12,14 +18,46 @@ models:
               arguments:
                 to: ref('dim_customers')
                 field: customer_key
+      - name: country_code
+        description: Country of the person.
+      - name: customer_type
+        description: B2C or B2B.
+      - name: buyer_type
+        description: registered_only, one_time or repeat.
+      - name: frequency
+        description: F of RFM - number of invoiced orders.
+      - name: monetary_eur
+        description: M of RFM - lifetime net revenue, EUR.
+      - name: recency_days
+        description: R of RFM - days between the last order and as_of_date.
+      - name: as_of_date
+        description: Reference date of the segmentation (the last order date in the data).
       - name: segment
+        description: >
+          champion (5+ orders, last within 90 days), loyal (2+ orders, within 90 days),
+          new (1 order, within 90 days), at_risk (2+ orders, 91-180 days), lost (everyone
+          else with orders), registered_only (no order).
         data_tests:
           - accepted_values:
               arguments:
                 values: [champion, loyal, new, at_risk, lost, registered_only]
 
   - name: fct_customer_cohorts
-    description: Retention by first-order cohort and months since the first order.
+    description: >
+      Customer retention by first-order cohort. Grain: one row per cohort month x months
+      since the first order. "Of the customers who first bought in March, how many bought
+      again 1, 2, 3 ... months later?"
     data_tests:
       - unique:
           column_name: "cohort_month || '|' || months_since_first_order"
+    columns:
+      - name: cohort_month
+        description: Month of the first invoiced order.
+      - name: months_since_first_order
+        description: Months after the cohort month (0 = the cohort month itself).
+      - name: cohort_customers
+        description: Number of people in the cohort.
+      - name: active_customers
+        description: People of the cohort who ordered in that month.
+      - name: retention_rate
+        description: Active customers / cohort customers.

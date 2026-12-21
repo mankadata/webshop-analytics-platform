@@ -1,14 +1,37 @@
 version: 2
 
+# Finance mart: monthly revenue for Management & Finance.
+
 models:
   - name: fct_monthly_revenue
-    description: Net revenue per month, shipping country and marketing channel (EUR, without VAT).
+    description: >
+      Monthly net revenue by shipping country and marketing channel, in EUR without VAT.
+      Grain: one row per month x shipping country x marketing channel. Invoiced orders only.
+      {{ doc("rule_net_revenue") }}
     data_tests:
       # grain test: one row per month x country x channel
       - unique:
           column_name: "month || '|' || shipping_country || '|' || marketing_channel"
     columns:
       - name: month
+        description: First day of the month.
         data_tests: [not_null]
+      - name: shipping_country
+        description: '{{ doc("col_shipping_country") }}'
+      - name: marketing_channel
+        description: '{{ doc("col_marketing_channel") }}'
+      - name: order_count
+        description: Number of invoiced orders.
+      - name: unique_customers
+        description: Number of different people who ordered.
+      - name: new_customer_orders
+        description: First orders of new customers. {{ doc("rule_new_customer") }}
+      - name: gross_sales_eur
+        description: '{{ doc("col_gross_sales_eur") }}'
+      - name: returns_eur
+        description: '{{ doc("col_returns_eur") }}'
       - name: net_revenue_eur
+        description: '{{ doc("col_net_revenue_eur") }}'
         data_tests: [not_null]
+      - name: avg_order_value_eur
+        description: Net revenue / number of orders (AOV).

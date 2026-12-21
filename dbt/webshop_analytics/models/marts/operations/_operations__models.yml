@@ -1,16 +1,36 @@
 version: 2
 
+# Operations mart: daily stock for the Operations team.
+
 models:
   - name: fct_stock_daily
-    description: Stock on hand per product and day; stockout and negative stock flagged.
+    description: >
+      Stock on hand per product and day. Grain: one row per product x calendar day, from
+      the product's first stock movement to today. A stockout is a day that ends with no
+      stock; negative stock is flagged, not hidden.
     data_tests:
       - unique:
           column_name: "product_id || '|' || date_day"
     columns:
       - name: product_id
+        description: '{{ doc("col_product_id") }}'
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_products')
                 field: product_id
+      - name: date_day
+        description: Calendar day; joins to dim_date.
+      - name: stock_change
+        description: Net change of the stock on the day (all movement types).
+      - name: units_sold
+        description: Units sold on the day.
+      - name: units_received
+        description: Units received from suppliers on the day.
+      - name: stock_on_hand
+        description: Stock at the end of the day (running sum of the stock changes). This is a snapshot - do not sum it over days.
+      - name: is_stockout
+        description: True when the day ends with zero or less stock.
+      - name: is_negative_stock
+        description: True when the stock is below zero - sales booked before the goods receipt.
