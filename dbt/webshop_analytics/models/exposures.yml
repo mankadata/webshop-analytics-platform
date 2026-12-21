@@ -1,0 +1,78 @@
+version: 2
+
+# Report inventory: who uses which marts.
+# Every consumer group is an exposure, so it appears at the end of the lineage graph
+# and `dbt build --select +exposure:<name>` rebuilds and tests everything it needs.
+# Type "analysis": the reports themselves are out of scope (no dashboards in this
+# project); the exposures document what each team reads and who owns it.
+
+exposures:
+  - name: management_finance_reporting
+    label: Management & Finance reporting
+    type: analysis
+    maturity: high
+    description: >
+      Monthly revenue and margin reporting for the management and the finance team -
+      net revenue, gross margin, return rate, average order value and payment
+      reconciliation, by month, shipping country and marketing channel.
+      KPI definitions - models/docs/kpi_definitions.md (Management & Finance).
+    owner:
+      name: Finance team
+      email: finance@webshop-pro.example
+    depends_on:
+      - ref('fct_monthly_revenue')
+      - ref('fct_orders')
+      - ref('dim_date')
+      - ref('dim_channels')
+
+  - name: marketing_performance
+    label: Marketing performance
+    type: analysis
+    maturity: medium
+    description: >
+      Channel performance for the marketing team - ad spend, sessions, conversion rate,
+      new customers, ROAS and CAC per month and channel. Medium maturity because the
+      attribution is session based (app and phone orders are not tracked).
+      KPI definitions - models/docs/kpi_definitions.md (Marketing).
+    owner:
+      name: Marketing team
+      email: marketing@webshop-pro.example
+    depends_on:
+      - ref('fct_marketing_channel_monthly')
+      - ref('dim_channels')
+      - ref('dim_date')
+
+  - name: operations_stock_monitoring
+    label: Operations stock monitoring
+    type: analysis
+    maturity: medium
+    description: >
+      Daily stock monitoring for the operations team - stock on hand, stockouts,
+      negative stock, product margins and supplier lead times.
+      KPI definitions - models/docs/kpi_definitions.md (Operations).
+    owner:
+      name: Operations team
+      email: operations@webshop-pro.example
+    depends_on:
+      - ref('fct_stock_daily')
+      - ref('fct_order_items')
+      - ref('dim_products')
+      - ref('dim_suppliers')
+      - ref('dim_date')
+
+  - name: crm_customer_analysis
+    label: CRM customer analysis
+    type: analysis
+    maturity: medium
+    description: >
+      Customer analysis for the CRM team - RFM segments (champions, at risk, lost ...),
+      repeat buyers, customer lifetime revenue and cohort retention. Uses people, not
+      accounts, and no personal data.
+      KPI definitions - models/docs/kpi_definitions.md (CRM).
+    owner:
+      name: CRM team
+      email: crm@webshop-pro.example
+    depends_on:
+      - ref('dim_customer_segments')
+      - ref('fct_customer_cohorts')
+      - ref('dim_customers')
