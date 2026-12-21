@@ -8,6 +8,14 @@
 
 **Build log site:** https://mankadata.github.io/webshop-analytics-platform/
 
+> [!NOTE]
+> **Why PostgreSQL - and a few words about me**<br>
+> At work we moved from an on-premise Oracle database to a modern cloud data warehouse, Amazon Redshift.
+> Redshift's SQL is based on PostgreSQL, so this project uses PostgreSQL as a free, local stand-in. <br>
+> Almost everything I know I learned on the job, so some of my solutions may not be perfect and could be improved.
+> What I bring is an enthusiastic attitude: I always try to learn something new and keep developing.
+> That is the point of this project too - to learn and to grow my knowledge.
+
 ## Business context
 
 WebShop Pro is an online retailer founded in 2025, selling ~230 products in six categories
@@ -16,9 +24,9 @@ database, a payment provider, an ERP, ad platforms, web analytics and ECB exchan
 Every team used its own spreadsheet, so "orders last month" had three different answers.
 
 This project builds the company's warehouse: one place where metrics are defined once and
-reconcile across systems. The marts layer will answer four groups of questions:
-- **Management & finance:** net revenue, gross margin, contribution margin, payment reconciliation
-- **Marketing:** customer acquisition cost, ROAS, conversion funnel by channel
+reconcile across systems. The marts layer answers four groups of questions:
+- **Management & finance:** net revenue, gross margin, payment reconciliation
+- **Marketing:** customer acquisition cost, ROAS, conversion by channel
 - **Operations:** stock on hand, stockouts, supplier lead times
 - **CRM:** customer segments, retention, repeat purchases
 
@@ -28,16 +36,33 @@ First the raw exports of the six source systems are loaded into a PostgreSQL war
 profiled, because a model can only be designed well once the real data and its defects are
 known. The staging layer then gives every raw table clean names and correct types without
 dropping anything, so it stays a stable, one-to-one base for everything above it. The
-intermediate layer does the real cleaning: deduplication, standardisation, currency
+intermediate (silver) layer does the real cleaning: deduplication, standardisation, currency
 conversion and quarantining of bad rows, because these steps need business rules and
-reference data. The marts layer turns the result into dimensions, facts and reports that the
-business can trust, with personal data masked. Finally, tests, orchestration and CI make the
-whole pipeline run every day and stop bad data before it reaches a report.
+reference data. The marts (gold) layer turns the result into a dimensional model - dimensions,
+facts and team marts - that the business can trust, without personal data. Finally, tests,
+documentation, orchestration and CI make the whole pipeline run every day and stop bad data
+before it reaches a report.
 
 ```mermaid
 flowchart LR
     SRC[6 source systems] --> RAW[(raw)] --> STG[(staging)] --> INT[(intermediate)] --> MRT[(marts)] --> BI[Reports]
 ```
+
+## What this project shows
+
+| Skill | Where to find it | Status |
+|---|---|---|
+| Silver and gold layers with dbt | `dbt/webshop_analytics/models/intermediate`, `models/marts` | done |
+| Dimensional model (Kimball, conformed dimensions, bus matrix) | `models/marts`, site tab "7 Marts" | done |
+| Data quality with dbt data tests | `*.yml` files, `tests/` (85 tests) | done |
+| API ingestion with Python | `api_ingestion/ecb_rates.py` | done |
+| Business logic documentation | `models/docs/business_rules.md` | in progress |
+| Data dictionary | column descriptions in the `*.yml` files, dbt docs | planned |
+| Standardized KPI definitions | `models/docs/kpi_definitions.md` | planned |
+| Source-to-target mapping | `models/docs/source_to_target_mapping.md` | planned |
+| Report inventory | `models/exposures.yml` | planned |
+| Data lineage | dbt docs site | planned |
+| Governance: owners, layers, PII | `meta` and `tags` in `dbt_project.yml` and the `*.yml` files | planned |
 
 ## Progress
 
@@ -52,7 +77,7 @@ flowchart LR
 | 7 | Marts: dimensions, facts, business marts | done |
 | 8 | Data quality tests: schema and custom tests | done |
 | 9 | Incremental models, snapshots, macros | planned |
-| 10 | Documentation, tags and data governance | planned |
+| 10 | Documentation, tags and data governance | in progress |
 | 11 | Orchestration (Airflow) and CI (GitHub Actions) | planned |
 | 12 | Dashboards and reports | absolutely not! I love dashboards, but this project is big enough without them. Sorry, not sorry. |
 
@@ -60,7 +85,7 @@ flowchart LR
 
 | Technology | Role | Why |
 |---|---|---|
-| **PostgreSQL 16** | data warehouse | free, runs anywhere, and supports warehouse-style SQL (window functions, JSON, grants); the SQL moves to Snowflake or BigQuery with few changes |
+| **PostgreSQL 16** | data warehouse | a free, local stand-in for Amazon Redshift, whose SQL is based on PostgreSQL; supports warehouse-style SQL (window functions, JSON, grants) |
 | **Docker Compose** | runs the database (and later Airflow) | the same environment on every machine and in CI, nothing installed by hand |
 | **dbt Core** | transformations, tests, documentation | the industry standard for analytics engineering: SQL models, dependency graph, built-in tests and lineage |
 | **Python** | source simulator, raw loader and ECB API ingestion | the usual language for ingestion; reads CSV, JSON and Hungarian-encoded files, and loads real exchange rates from the ECB Data Portal API |
@@ -74,10 +99,9 @@ flowchart LR
 - **Data:** all data is synthetic. It is generated by a deterministic Python simulator
   (`ingestion/`), so there are no real customers or transactions. The simulator plays the
   role of the data engineering team.
-- **AI assistance:** I use an AI assistant (Claude by Anthropic). It helps me draft
-  documentation, for example the data profiling write-up, code comments and commit
-  messages. I decide the scope, and I build, run, test and review every step myself.
-  Where I needed help, I asked the AI.
+- **AI assistance:** I use an AI assistant (Claude by Anthropic) the same way I do at work:
+  to review SQL and dbt models, to speed up documentation and troubleshooting, and to explore
+  new approaches. I decide the scope, and I build, run, test and review every step myself.
 
 ## License
 
