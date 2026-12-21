@@ -1,0 +1,36 @@
+version: 2
+
+# Staging model of the payment provider (webhook events, JSON payload flattened).
+
+models:
+  - name: stg_payments__events
+    description: >
+      Payment provider webhooks as delivered, JSON flattened. Grain: one row per delivered
+      webhook - retries (DQ02) and test transactions (DQ10) are still included.
+    columns:
+      - name: event_id
+        description: Webhook event identifier. The same event can arrive more than once (retries).
+      - name: event_type
+        description: charge.succeeded, charge.failed or refund.succeeded.
+      - name: created_at
+        description: When the event happened, UTC (converted from epoch seconds).
+      - name: is_livemode
+        description: False for test transactions, which are excluded in intermediate (DQ10).
+      - name: payment_id
+        description: Payment identifier at the provider; a charge and its refund share it.
+      - name: order_reference
+        description: Webshop order number with prefix, e.g. 'WS-100001'.
+      - name: amount_minor
+        description: Amount in minor units (cents / fillér), e.g. 5285 = 52.85.
+      - name: currency
+        description: Currency of the payment (HUF or EUR).
+      - name: payment_method_type
+        description: card, paypal, sepa_credit_transfer or cod (cash on delivery).
+      - name: card_brand
+        description: visa, mastercard or amex for card payments; empty otherwise.
+      - name: failure_code
+        description: Why a charge failed (card_declined, expired_card, insufficient_funds); empty for successful events.
+      - name: _batch_id
+        description: '{{ doc("col_batch_id") }}'
+      - name: _loaded_at
+        description: '{{ doc("col_loaded_at") }}'
