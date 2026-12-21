@@ -1,0 +1,41 @@
+version: 2
+
+# Intermediate model of the payment provider events.
+
+models:
+  - name: int_payments__events_cleaned
+    description: >
+      One row per payment event, webhook retries removed, test transactions flagged.
+      {{ doc("rule_deduplication") }}
+    columns:
+      - name: event_id
+        description: Webhook event identifier.
+        data_tests: [unique, not_null]
+      - name: event_type
+        description: charge.succeeded, charge.failed or refund.succeeded.
+      - name: payment_id
+        description: Payment identifier at the provider.
+      - name: order_id
+        description: '{{ doc("col_order_id") }} Parsed from the reference; null for test transactions.'
+      - name: order_reference
+        description: Order reference as delivered, e.g. 'WS-100001'.
+      - name: amount_local
+        description: Amount in the payment currency (minor units / 100, for HUF too).
+      - name: currency
+        description: Currency of the payment.
+      - name: payment_method_type
+        description: card, paypal, sepa_credit_transfer or cod.
+      - name: card_brand
+        description: Card brand for card payments.
+      - name: failure_code
+        description: Why a charge failed.
+      - name: created_at
+        description: When the event happened, UTC.
+      - name: is_livemode
+        description: False for test transactions.
+      - name: delivery_count
+        description: How many times the webhook was delivered (more than 1 = retries).
+      - name: is_valid
+        description: '{{ doc("col_is_valid") }} False for test transactions.'
+      - name: dq_issue
+        description: '{{ doc("col_dq_issue") }}'

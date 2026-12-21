@@ -1,0 +1,50 @@
+version: 2
+
+# Intermediate model that compares the shop, the payment provider and the ERP.
+
+models:
+  - name: int_finance__order_reconciliation
+    description: >
+      One row per order with the three systems side by side - shop (what should be paid),
+      payments (what was paid) and ERP (what was invoiced). Tolerance - 2 Ft for HUF,
+      5 cents for EUR. {{ doc("rule_payment_reconciliation") }}
+    columns:
+      - name: order_id
+        description: '{{ doc("col_order_id") }}'
+        data_tests: [unique, not_null]
+      - name: ordered_at
+        description: Order time, UTC.
+      - name: order_status
+        description: Current status of the order.
+      - name: payment_method
+        description: Payment method of the order.
+      - name: currency
+        description: Currency of the order.
+      - name: has_invalid_line
+        description: True when the order has at least one quarantined line.
+      - name: order_total_local
+        description: Valid lines + shipping fee, in the order currency - what the customer should pay.
+      - name: paid_local
+        description: Successful charges at the payment provider, in the order currency.
+      - name: invoiced_local
+        description: Gross amount of the ERP invoices, in the order currency.
+      - name: refunded_local
+        description: Refunds at the payment provider, in the order currency.
+      - name: credited_local
+        description: Gross amount of the ERP credit notes, in the order currency.
+      - name: paid_minus_order_local
+        description: Paid minus order total; 0 when the customer paid exactly.
+      - name: invoiced_minus_paid_local
+        description: Invoiced minus paid; 0 when the ERP and the payments agree.
+      - name: units_per_eur
+        description: Exchange rate of the order day.
+      - name: order_total_eur
+        description: Order total in EUR.
+      - name: paid_eur
+        description: Paid amount in EUR.
+      - name: invoiced_eur
+        description: Invoiced amount in EUR.
+      - name: reconciliation_status
+        description: matched, not_paid, missing_document, invalid_order_line, underpaid or unexplained.
+      - name: is_refund_matched
+        description: True when refunds and credit notes cancel out.
