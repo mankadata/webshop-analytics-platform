@@ -1,0 +1,21 @@
+version: 2
+
+# Staging model of the ECB euro reference rates (simulated history).
+# The live ECB API data (raw_ecb.fx_rates_live) is loaded separately, for comparison only.
+
+models:
+  - name: stg_ecb__fx_rates
+    description: >
+      ECB euro reference rates as delivered. Grain: one row per business day and currency
+      (no rates on weekends and holidays; int_ecb__fx_rates_daily fills them with the last business day's rate).
+    columns:
+      - name: rate_date
+        description: Business day of the rate.
+      - name: currency
+        description: HUF or USD.
+      - name: units_per_eur
+        description: Units of the currency per 1 EUR (e.g. 1 EUR = 405.12 HUF). Amounts are converted with amount / units_per_eur.
+      - name: _batch_id
+        description: '{{ doc("col_batch_id") }}'
+      - name: _loaded_at
+        description: '{{ doc("col_loaded_at") }}'
