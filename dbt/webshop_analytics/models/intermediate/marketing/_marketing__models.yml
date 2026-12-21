@@ -1,0 +1,37 @@
+version: 2
+
+# Intermediate model of the ad spend, converted to EUR.
+
+models:
+  - name: int_marketing__ad_spend_cleaned
+    description: >
+      One row per platform, campaign and day, spend in EUR. Spend arrives in the currency
+      of each platform (Google EUR, Meta and TikTok USD, newsletter HUF).
+      {{ doc("rule_currency_conversion") }}
+    columns:
+      - name: report_date
+        description: Day the figures belong to.
+      - name: platform
+        description: google_ads, meta_ads, tiktok_ads or newsletter.
+      - name: channel
+        description: Marketing channel - paid_search (google_ads), paid_social (meta_ads, tiktok_ads) or email (newsletter). The same names as the web channels.
+      - name: campaign_id
+        description: Campaign identifier.
+      - name: campaign_name
+        description: Campaign name.
+      - name: impressions
+        description: How many times the ads were shown.
+      - name: clicks
+        description: How many times the ads were clicked.
+      - name: currency
+        description: Account currency of the platform.
+      - name: spend_local
+        description: Spend in the account currency.
+      - name: units_per_eur
+        description: Exchange rate of the report day.
+      - name: spend_eur
+        description: Spend in EUR.
+      - name: click_through_rate
+        description: Clicks / impressions.
+      - name: cost_per_click_eur
+        description: Spend in EUR / clicks.

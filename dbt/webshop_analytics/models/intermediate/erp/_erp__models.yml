@@ -1,0 +1,112 @@
+version: 2
+
+# Intermediate models of the ERP: Hungarian formats parsed, one row per entity.
+
+models:
+  - name: int_erp__invoices_cleaned
+    description: >
+      One row per ERP document (invoice or credit note) with Hungarian dates and numbers
+      parsed ('1 003 110', '-1 048,12', '27%', '2025.01.31.').
+      {{ doc("rule_vat") }}
+    columns:
+      - name: invoice_number
+        description: Document number.
+        data_tests: [unique, not_null]
+      - name: document_type
+        description: invoice or credit_note (translated from SZAMLA / JOVAIRAS).
+      - name: is_credit_note
+        description: True for credit notes (returns).
+      - name: order_id
+        description: '{{ doc("col_order_id") }} Parsed from the reference: ''WS-100001'' -> 100001.'
+      - name: invoice_date
+        description: Invoice date.
+      - name: currency
+        description: Currency of the document (HUF or EUR).
+      - name: customer_country
+        description: Country of the customer, ISO code.
+      - name: net_amount
+        description: Net amount in the document currency; negative for credit notes.
+      - name: vat_rate
+        description: VAT rate in percent, e.g. 27.
+      - name: vat_amount
+        description: VAT amount in the document currency.
+      - name: gross_amount
+        description: Gross amount (net + VAT) in the document currency.
+      - name: vat_rounding_difference
+        description: Calculated VAT minus booked VAT. Up to 2 cents / 1.56 Ft is rounding, not an error.
+      - name: dq_issue
+        description: '{{ doc("col_dq_issue") }}'
+
+  - name: int_erp__purchase_orders_cleaned
+    description: >
+      One row per purchase order - latest status, order value from the lines, goods
+      receipts from the stock movements and the supplier lead time.
+    columns:
+      - name: po_number
+        description: Purchase order number.
+        data_tests: [unique, not_null]
+      - name: supplier_code
+        description: Supplier of the order.
+      - name: po_status
+        description: open or completed (translated from NYITOTT / TELJESITVE).
+      - name: order_date
+        description: Order date.
+      - name: expected_date
+        description: Delivery date promised by the supplier.
+      - name: line_count
+        description: Number of order lines.
+      - name: ordered_units
+        description: Total ordered quantity.
+      - name: currency
+        description: Supplier currency (HUF or EUR).
+      - name: order_value_local
+        description: Order value in the supplier currency.
+      - name: order_value_eur
+        description: Order value in EUR at the order-day rate.
+      - name: first_received_date
+        description: Day of the first goods receipt.
+      - name: last_received_date
+        description: Day of the last goods receipt.
+      - name: received_units
+        description: Total received quantity.
+      - name: lead_time_days
+        description: Days from order to first goods receipt (supplier lead time).
+      - name: delay_days
+        description: Days between the promised and the first actual receipt; positive = late.
+      - name: dq_issue
+        description: '{{ doc("col_dq_issue") }}'
+
+  - name: int_erp__stock_movements_cleaned
+    description: >
+      One row per stock movement, parsed and signed. The ERP stores quantities as positive
+      numbers; the direction comes from the movement code.
+    columns:
+      - name: movement_id
+        description: Movement identifier.
+        data_tests: [unique, not_null]
+      - name: movement_date
+        description: Movement date.
+      - name: warehouse_code
+        description: Warehouse (BUD-01 or DEB-01).
+      - name: sku
+        description: Product code, upper case and trimmed.
+      - name: product_id
+        description: '{{ doc("col_product_id") }}'
+      - name: movement_type
+        description: sale, goods_receipt, customer_return or stock_count_adjustment (translated from ELAD, BEV, VISSZ, LELT).
+      - name: quantity_raw
+        description: Quantity as booked in the ERP.
+      - name: stock_change
+        description: Signed change of the stock - sales out (negative), receipts and returns in (positive), stock count adjustments keep their own sign. Fixes 66 sales booked with a wrong minus.
+      - name: unit_cost_eur
+        description: Unit cost in EUR, parsed. Fallback cost for products without purchase orders.
+      - name: order_id
+        description: Shop order of a sale or return ('WS-...' reference).
+      - name: po_number
+        description: Purchase order of a goods receipt ('PO-...' reference).
+      - name: note
+        description: Free text note, e.g. NYITO = opening stock.
+      - name: was_sku_reformatted
+        description: True when the SKU had to be fixed (casing or spaces, DQ04).
+      - name: dq_issue
+        description: '{{ doc("col_dq_issue") }}'

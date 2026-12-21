@@ -1,0 +1,91 @@
+version: 2
+
+# Intermediate models of the web analytics data.
+
+models:
+  - name: int_web__events_cleaned
+    description: >
+      One row per web event, duplicates removed, UTM values in lower case.
+      Materialised as a table because ~750k rows are read by the sessions model.
+    columns:
+      - name: event_id
+        description: Event identifier.
+        data_tests: [unique, not_null]
+      - name: event_name
+        description: page_view, view_item, add_to_cart, begin_checkout or purchase.
+      - name: event_at
+        description: When the event happened, UTC.
+      - name: session_id
+        description: Visit identifier.
+      - name: anonymous_id
+        description: Browser cookie identifier.
+      - name: customer_id
+        description: Shop account of a logged-in visitor; null when not logged in.
+      - name: page_path
+        description: Path of the visited page.
+      - name: utm_source
+        description: Traffic source, lower case; null when empty.
+      - name: utm_medium
+        description: Traffic medium, lower case; null when empty.
+      - name: utm_campaign
+        description: Campaign name, lower case; null when empty.
+      - name: device_category
+        description: desktop, mobile or tablet.
+      - name: product_id
+        description: '{{ doc("col_product_id") }}'
+      - name: order_id
+        description: Order of a purchase event.
+      - name: purchase_value
+        description: Order value reported by the purchase event.
+      - name: purchase_currency
+        description: Currency of purchase_value.
+
+  - name: int_web__sessions
+    description: >
+      One row per web session with its marketing channel and funnel steps. The channel
+      comes from the UTM tags of the first event (seed utm_channels); a session without
+      UTM tags is direct.
+    columns:
+      - name: session_id
+        description: Visit identifier.
+        data_tests: [unique, not_null]
+      - name: anonymous_id
+        description: Browser cookie identifier.
+      - name: customer_id
+        description: Shop account, when the visitor logged in during the session.
+      - name: session_started_at
+        description: Time of the first event, UTC.
+      - name: session_ended_at
+        description: Time of the last event, UTC.
+      - name: device_category
+        description: Device of the first event.
+      - name: utm_source
+        description: Traffic source of the first event.
+      - name: utm_medium
+        description: Traffic medium of the first event.
+      - name: utm_campaign
+        description: Campaign of the first event.
+      - name: channel
+        description: paid_search, paid_social, email, organic_search or direct.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [paid_search, paid_social, email, organic_search, direct]
+      - name: platform
+        description: Ad platform for paid and email sessions (google_ads, meta_ads, tiktok_ads, newsletter); null otherwise.
+      - name: event_count
+        description: Number of events in the session.
+      - name: has_viewed_item
+        description: Funnel step 1 - a product page was viewed.
+      - name: has_added_to_cart
+        description: Funnel step 2 - a product was added to the cart.
+      - name: has_begun_checkout
+        description: Funnel step 3 - checkout was started.
+      - name: has_purchased
+        description: Funnel step 4 - the session ended with a purchase.
+      - name: order_id
+        description: The order placed in the session; links the session to the shop order.
+      - name: purchase_value
+        description: Order value reported by the purchase event.
+      - name: purchase_currency
+        description: Currency of purchase_value.

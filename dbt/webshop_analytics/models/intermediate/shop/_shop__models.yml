@@ -1,0 +1,286 @@
+version: 2
+
+# Intermediate models of the shop data: cleaned, deduplicated, one row per entity.
+# Key tests: after cleaning every entity must appear exactly once.
+
+models:
+  - name: int_shop__customers_cleaned
+    description: >
+      One row per customer account, latest version, cleaned (email, phone, postal code,
+      birth date, VAT number). Values that cannot be repaired become null and are listed
+      in dq_issue. Contains personal data.
+      {{ doc("rule_deduplication") }}
+    columns:
+      - name: customer_id
+        description: '{{ doc("col_customer_id") }}'
+        data_tests: [unique, not_null]
+      - name: first_name
+        description: First name, casing fixed when it was all upper or all lower case (personal data).
+      - name: last_name
+        description: Last name, casing fixed the same way (personal data).
+      - name: email
+        description: Normalised e-mail (lower case, no spaces); null when not valid (personal data).
+      - name: phone
+        description: Phone number in E.164 format, e.g. +36301234567; null when not valid (personal data).
+      - name: country_code
+        description: ISO country code, mapped from the many spellings with the country_codes seed.
+      - name: postal_code
+        description: Postal code with letter prefix removed; null when the length is wrong for the country (personal data).
+      - name: city
+        description: City, trimmed (personal data).
+      - name: street
+        description: Street address, trimmed (personal data).
+      - name: birth_date
+        description: Birth date; null when impossible (in the future or customer younger than 16 at signup). Personal data.
+      - name: customer_type
+        description: B2C (private) or B2B (business).
+      - name: vat_number
+        description: Hungarian VAT number in the format 12345678-1-12; null when not valid.
+      - name: is_marketing_opt_in
+        description: True when the customer agreed to marketing e-mails.
+      - name: loyalty_tier
+        description: Loyalty programme tier.
+      - name: signup_at
+        description: Registration time, UTC (converted from Budapest time).
+      - name: updated_at
+        description: When the latest version was saved, UTC.
+      - name: version_count
+        description: How many versions of the profile were delivered.
+      - name: dq_issue
+        description: '{{ doc("col_dq_issue") }}'
+      - name: _batch_id
+        description: '{{ doc("col_batch_id") }}'
+      - name: _loaded_at
+        description: '{{ doc("col_loaded_at") }}'
+
+  - name: int_shop__customer_identity
+    description: >
+      Maps every customer account to one person (DQ03). One row per account.
+      {{ doc("rule_customer_identity") }}
+    columns:
+      - name: customer_id
+        description: '{{ doc("col_customer_id") }}'
+        data_tests: [unique, not_null]
+      - name: master_customer_id
+        description: '{{ doc("col_master_customer_id") }}'
+        data_tests: [not_null]
+      - name: is_master_account
+        description: True for the oldest account of the person (the master).
+      - name: accounts_per_person
+        description: Number of accounts of the same person.
+      - name: email
+        description: Normalised e-mail used for the matching (personal data).
+
+  - name: int_shop__orders_cleaned
+    description: >
+      One row per order with its current status and milestone times, built from the
+      status event log. The current status is the highest business step reached
+      (timestamps cannot be trusted for ordering).
+    columns:
+      - name: order_id
+        description: '{{ doc("col_order_id") }}'
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: '{{ doc("col_customer_id") }}'
+      - name: order_status
+        description: Current status - pending, paid, shipped, delivered, returned or cancelled.
+      - name: payment_method
+        description: card, paypal, bank_transfer or cash_on_delivery.
+      - name: is_cash_on_delivery
+        description: True when the customer pays the courier.
+      - name: is_paid
+        description: True when the order is paid - a paid event, a prepaid order that was shipped, or a cash-on-delivery order that was delivered.
+      - name: sales_channel
+        description: Where the order was placed - web, app or phone.
+      - name: shipping_country
+        description: '{{ doc("col_shipping_country") }}'
+      - name: currency
+        description: Currency of the order (HUF or EUR).
+      - name: shipping_fee_local
+        description: Shipping fee in the order currency.
+      - name: ordered_at
+        description: Order time, UTC.
+      - name: paid_at
+        description: When the order was paid, UTC.
+      - name: shipped_at
+        description: When the order was shipped, UTC.
+      - name: delivered_at
+        description: When the order was delivered, UTC.
+      - name: returned_at
+        description: When the order got the returned status, UTC.
+      - name: cancelled_at
+        description: When the order was cancelled, UTC.
+      - name: last_event_at
+        description: Time of the latest status event, UTC.
+      - name: event_count
+        description: Number of status events of the order.
+      - name: dq_issue
+        description: '{{ doc("col_dq_issue") }}'
+      - name: _batch_id
+        description: '{{ doc("col_batch_id") }}'
+      - name: _loaded_at
+        description: '{{ doc("col_loaded_at") }}'
+
+  - name: int_shop__order_items_cleaned
+    description: >
+      One row per order line, deduplicated and validated.
+      {{ doc("rule_quarantine") }}
+    columns:
+      - name: order_item_id
+        description: Order line identifier.
+        data_tests: [unique, not_null]
+      - name: order_id
+        description: '{{ doc("col_order_id") }}'
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('int_shop__orders_cleaned')
+                field: order_id
+      - name: product_id
+        description: '{{ doc("col_product_id") }}'
+      - name: quantity
+        description: Ordered quantity.
+      - name: unit_price_local
+        description: Unit price including VAT, in the order currency.
+      - name: discount_pct
+        description: Discount in percent.
+      - name: gross_amount_local
+        description: Quantity x unit price, before discount, in the order currency.
+      - name: discount_amount_local
+        description: Discount amount in the order currency.
+      - name: net_amount_local
+        description: Line amount after discount, in the order currency (VAT included).
+      - name: created_at
+        description: When the line was created, UTC.
+      - name: is_valid
+        description: '{{ doc("col_is_valid") }}'
+      - name: dq_issue
+        description: '{{ doc("col_dq_issue") }} Values here - unknown_product, invalid_quantity, invalid_discount.'
+      - name: _batch_id
+        description: '{{ doc("col_batch_id") }}'
+      - name: _loaded_at
+        description: '{{ doc("col_loaded_at") }}'
+
+  - name: int_shop__products_cleaned
+    description: >
+      One row per product, latest version, cleaned. The category comes from the SKU
+      prefix (WSP-ELE-00137 -> ELE), the weight is parsed to grams.
+    columns:
+      - name: product_id
+        description: '{{ doc("col_product_id") }}'
+        data_tests: [unique, not_null]
+      - name: sku
+        description: Product code, upper case and trimmed.
+      - name: product_name
+        description: Product name, trimmed.
+      - name: category_code
+        description: Category code from the SKU prefix - BEA, BOO, ELE, HOM, SPO or TOY.
+      - name: category_name
+        description: Category name from the product_categories seed (e.g. Electronics).
+      - name: brand
+        description: Brand of the product.
+      - name: list_price_eur
+        description: Current list price in EUR including VAT.
+      - name: weight_g
+        description: Weight in grams, parsed from texts like '350 g' or '0,35 kg'.
+      - name: warehouse_code
+        description: Warehouse that stocks the product.
+      - name: supplier_code
+        description: Supplier of the product.
+      - name: is_active
+        description: False when the product is delisted.
+      - name: first_seen_at
+        description: When the product first appeared in the catalogue, UTC.
+      - name: updated_at
+        description: When the latest version was saved, UTC.
+      - name: version_count
+        description: Number of versions (price changes, delisting).
+      - name: dq_issue
+        description: '{{ doc("col_dq_issue") }}'
+      - name: _batch_id
+        description: '{{ doc("col_batch_id") }}'
+      - name: _loaded_at
+        description: '{{ doc("col_loaded_at") }}'
+
+  - name: int_shop__returns_cleaned
+    description: >
+      One row per return, linked to the order line and valued in the order currency.
+    columns:
+      - name: return_id
+        description: Return identifier.
+        data_tests: [unique, not_null]
+      - name: order_id
+        description: '{{ doc("col_order_id") }}'
+      - name: order_item_id
+        description: The returned order line.
+      - name: product_id
+        description: '{{ doc("col_product_id") }}'
+      - name: returned_quantity
+        description: Returned quantity.
+      - name: purchased_quantity
+        description: Quantity on the original order line.
+      - name: reason_code
+        description: Why the item was returned (CHANGED_MIND, WRONG_ITEM, TOO_LATE, NOT_AS_DESCRIBED, DAMAGED).
+      - name: return_amount_local
+        description: Value of the returned goods after discount, in the order currency - the refund basis.
+      - name: requested_at
+        description: When the return was requested, UTC.
+      - name: is_valid
+        description: '{{ doc("col_is_valid") }}'
+      - name: dq_issue
+        description: '{{ doc("col_dq_issue") }}'
+      - name: _batch_id
+        description: '{{ doc("col_batch_id") }}'
+      - name: _loaded_at
+        description: '{{ doc("col_loaded_at") }}'
+
+  - name: int_shop__orders_enriched
+    description: >
+      One row per order with everything the marts need - the person behind the account,
+      the marketing channel, the return flag and the revenue in EUR from the ERP.
+      {{ doc("rule_net_revenue") }}
+    columns:
+      - name: order_id
+        description: '{{ doc("col_order_id") }}'
+      - name: ordered_at
+        description: Order time, UTC.
+      - name: order_date
+        description: Order day in the Budapest calendar; used for the exchange rate and the date dimension.
+      - name: customer_id
+        description: '{{ doc("col_customer_id") }}'
+      - name: master_customer_id
+        description: '{{ doc("col_master_customer_id") }}'
+      - name: order_status
+        description: Current status of the order.
+      - name: is_paid
+        description: True when the order is paid.
+      - name: has_return
+        description: True when at least one line came back (from the returns table, not the order status).
+      - name: payment_method
+        description: Payment method of the order.
+      - name: sales_channel
+        description: web, app or phone.
+      - name: marketing_channel
+        description: '{{ doc("col_marketing_channel") }}'
+      - name: ad_platform
+        description: Ad platform of the session (google_ads, meta_ads, tiktok_ads, newsletter); null for organic and direct.
+      - name: shipping_country
+        description: '{{ doc("col_shipping_country") }}'
+      - name: currency
+        description: Currency of the order.
+      - name: units_per_eur
+        description: Exchange rate of the order day (units of the order currency per 1 EUR).
+      - name: reconciliation_status
+        description: Result of the payment reconciliation, see int_finance__order_reconciliation.
+      - name: invoiced_net_eur
+        description: Net amount of the ERP invoices, EUR.
+      - name: credited_net_eur
+        description: Net amount of the credit notes (returns), EUR, negative.
+      - name: net_revenue_eur
+        description: '{{ doc("col_net_revenue_eur") }}'
+      - name: paid_gross_eur
+        description: Amount paid by the customer (VAT included), EUR.
+      - name: customer_order_number
+        description: >
+          Order number of the person (1 = first order), counted on invoiced orders only;
+          null for orders without an invoice. {{ doc("rule_new_customer") }}

@@ -1,0 +1,22 @@
+version: 2
+
+# Intermediate model of the exchange rates.
+
+models:
+  - name: int_ecb__fx_rates_daily
+    description: >
+      One EUR exchange rate for every calendar day and currency (HUF, USD and EUR = 1).
+      The ECB publishes rates on business days only; weekends and holidays get the rate
+      of the last business day before them (the usual accounting convention).
+      {{ doc("rule_currency_conversion") }}
+    columns:
+      - name: rate_date
+        description: Calendar day.
+      - name: currency
+        description: HUF, USD or EUR.
+      - name: units_per_eur
+        description: Units of the currency per 1 EUR (1 for EUR).
+      - name: published_on
+        description: The business day the rate was published.
+      - name: is_carried_forward
+        description: True on weekends and holidays, when the rate of an earlier day is used.
