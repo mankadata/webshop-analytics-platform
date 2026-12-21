@@ -68,4 +68,11 @@ dbt test --select test_type:singular   # business rule tests only
 
 ## Conventions
 
-- Model names: `stg_<source>__<entity>`, `int_<source>__<entity>_<verb>`, `dim_<entity>`,
+- Model names: `stg_<source>__<entity>`, `int_<source>__<entity>_<verb>`, `dim_<entity>`, `fct_<entity>`.
+- Every mart states its grain in its description and has a grain test.
+- Amounts are in EUR and end in `_eur`. Booleans start with `is_` / `has_`.
+- SQL in lowercase, CTEs instead of subqueries, comments in English.
+
+## Why Postgres?
+
+PostgreSQL is a free, local stand-in for **Amazon Redshift**, whose SQL dialect is based on PostgreSQL. The same dbt project could run on Redshift with the `dbt-redshift` adapter.
