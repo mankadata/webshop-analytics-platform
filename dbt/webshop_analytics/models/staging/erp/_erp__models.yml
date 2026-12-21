@@ -1,0 +1,130 @@
+version: 2
+
+# Staging models of the ERP (finance and stock system).
+# The ERP uses Hungarian column names and Hungarian date / number formats
+# ('2025.01.01.', '1 299,90'). Staging translates the names to English;
+# values that need parsing keep a `_raw` suffix and are converted in intermediate (DQ06, DQ08).
+
+models:
+  - name: stg_erp__invoices
+    description: >
+      ERP invoices and credit notes as delivered. Grain: one row per document.
+      This is the source of the official revenue (see the business rule on net revenue).
+    columns:
+      - name: invoice_number
+        description: Document number, e.g. 'SZ-2025-000001' (source column szamlaszam).
+      - name: document_type
+        description: SZAMLA = invoice, JOVAIRAS = credit note for a return (source column bizonylat_tipus).
+      - name: order_reference
+        description: Webshop order number with prefix, e.g. 'WS-100001'; joins to the shop order (source column rendeles_azonosito).
+      - name: invoice_date_raw
+        description: Invoice date as Hungarian text, e.g. '2025.01.01.' (source column kelt, DQ06).
+      - name: currency
+        description: Currency of the document (HUF or EUR).
+      - name: net_amount_raw
+        description: Net amount as Hungarian number text, e.g. '298 818' or '42,97' (source column netto, DQ08).
+      - name: vat_rate_raw
+        description: VAT rate as text in several formats - '27%', '27', '27,00' (source column afa_kulcs).
+      - name: vat_amount_raw
+        description: VAT amount as Hungarian number text (DQ08).
+      - name: gross_amount_raw
+        description: Gross amount (net + VAT) as Hungarian number text (DQ08).
+      - name: customer_country
+        description: Country of the customer on the invoice, ISO code (source column vevo_orszag). It decides the VAT rate.
+      - name: _batch_id
+        description: '{{ doc("col_batch_id") }}'
+      - name: _loaded_at
+        description: '{{ doc("col_loaded_at") }}'
+
+  - name: stg_erp__purchase_orders
+    description: >
+      Purchase order headers as delivered. Grain: one row per purchase order status event
+      (NYITOTT = open, TELJESITVE = received).
+    columns:
+      - name: po_number
+        description: Purchase order number.
+      - name: supplier_code
+        description: Supplier of the order, joins to stg_erp__suppliers.
+      - name: order_date_raw
+        description: Order date as Hungarian text, e.g. '2025.01.04.' (DQ06).
+      - name: expected_date_raw
+        description: Expected delivery date as Hungarian text (DQ06). Used for supplier lead times.
+      - name: status_code
+        description: NYITOTT = open, TELJESITVE = received.
+      - name: modified_on_raw
+        description: When this status was recorded, as Hungarian text (DQ06).
+      - name: _batch_id
+        description: '{{ doc("col_batch_id") }}'
+      - name: _loaded_at
+        description: '{{ doc("col_loaded_at") }}'
+
+  - name: stg_erp__purchase_order_lines
+    description: >
+      Purchase order lines as delivered. Grain: one row per purchase order line.
+      The basis of the product unit cost (see the business rule on unit cost).
+    columns:
+      - name: po_number
+        description: Purchase order number, joins to stg_erp__purchase_orders.
+      - name: line_number
+        description: Line number within the purchase order.
+      - name: sku_raw
+        description: Product code (SKU) as typed in the ERP, e.g. 'WSP-ELE-00151'; casing and spaces vary (DQ04).
+      - name: quantity
+        description: Ordered quantity.
+      - name: unit_cost_raw
+        description: Purchase price per unit in the supplier's currency, as Hungarian number text, e.g. '1 299,90' (DQ08).
+      - name: currency
+        description: Supplier currency of the line (HUF or EUR).
+      - name: _batch_id
+        description: '{{ doc("col_batch_id") }}'
+      - name: _loaded_at
+        description: '{{ doc("col_loaded_at") }}'
+
+  - name: stg_erp__stock_movements
+    description: >
+      Stock movements as delivered. Grain: one row per movement.
+      The running sum of the quantities gives the stock on hand.
+    columns:
+      - name: movement_id
+        description: Movement identifier.
+      - name: movement_date_raw
+        description: Movement date as Hungarian text, e.g. '2025.01.01.' (DQ06).
+      - name: warehouse_code
+        description: Warehouse of the movement (BUD-01 or DEB-01).
+      - name: sku_raw
+        description: Product code (SKU) as typed; casing and spaces vary (DQ04).
+      - name: movement_code
+        description: BEV = goods receipt, ELAD = sale, VISSZ = customer return, LELT = stocktake correction (DQ11).
+      - name: quantity
+        description: Quantity of the movement; incoming positive, outgoing negative. Some sales are booked with the wrong sign (DQ09).
+      - name: unit_cost_eur_raw
+        description: Unit cost in EUR as Hungarian number text, e.g. '15,94' (DQ08). Fallback cost for products without purchase orders.
+      - name: reference
+        description: Webshop order number ('WS-...') for sales and returns; empty for other movements.
+      - name: note
+        description: Free text note, e.g. NYITO = opening stock, LELTAR = stocktake.
+      - name: _batch_id
+        description: '{{ doc("col_batch_id") }}'
+      - name: _loaded_at
+        description: '{{ doc("col_loaded_at") }}'
+
+  - name: stg_erp__suppliers
+    description: >
+      Suppliers as delivered. Grain: one row per supplier version (a changed record is a new row).
+    columns:
+      - name: supplier_code
+        description: Supplier identifier, used by products and purchase orders.
+      - name: supplier_name
+        description: Name of the supplier company.
+      - name: country_code
+        description: Country of the supplier (ISO code).
+      - name: currency
+        description: Currency the supplier invoices in (HUF or EUR).
+      - name: payment_terms_days
+        description: Payment deadline in days (15, 30 or 45).
+      - name: recorded_on_raw
+        description: When this version was recorded, as Hungarian text (DQ06). Used to keep the latest version.
+      - name: _batch_id
+        description: '{{ doc("col_batch_id") }}'
+      - name: _loaded_at
+        description: '{{ doc("col_loaded_at") }}'
