@@ -1,0 +1,31 @@
+version: 2
+
+# Staging model of the ad platforms (daily JSON reports, one array of campaigns per report).
+
+models:
+  - name: stg_marketing__ad_campaigns
+    description: >
+      Daily ad platform reports, unnested from the JSON array of campaigns.
+      Grain: one row per platform, report date and campaign. Spend stays in the
+      account currency (DQ07); it is converted to EUR in intermediate.
+    columns:
+      - name: platform
+        description: google_ads, meta_ads, tiktok_ads or newsletter.
+      - name: report_date
+        description: Day the figures belong to.
+      - name: currency
+        description: Account currency of the platform (google_ads EUR, meta_ads and tiktok_ads USD, newsletter HUF).
+      - name: campaign_id
+        description: Campaign identifier on the platform.
+      - name: campaign_name
+        description: Campaign name; carries the UTM campaign used on the website.
+      - name: impressions
+        description: How many times the ads were shown.
+      - name: clicks
+        description: How many times the ads were clicked.
+      - name: spend_local
+        description: Ad spend in the account currency.
+      - name: _batch_id
+        description: '{{ doc("col_batch_id") }}'
+      - name: _loaded_at
+        description: '{{ doc("col_loaded_at") }}'
