@@ -14,7 +14,7 @@
 > Redshift's SQL is based on PostgreSQL, so this project uses PostgreSQL as a free, local stand-in. <br>
 > Almost everything I know I learned on the job, so some of my solutions may not be perfect and could be improved.
 > What I bring is an enthusiastic attitude: I always try to learn something new and keep developing.
-> That is the point of this project too - to learn and to grow my knowledge.
+> That is the point of this project too. Learn and grow my knowledge.
 
 ## Business context
 
