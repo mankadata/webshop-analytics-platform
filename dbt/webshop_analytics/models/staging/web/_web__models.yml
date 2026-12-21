@@ -1,0 +1,45 @@
+version: 2
+
+# Staging model of the web analytics tool (event stream, nested JSON flattened).
+
+models:
+  - name: stg_web__events
+    description: >
+      Web analytics events as delivered, nested JSON flattened. Grain: one row per
+      delivered event - duplicates (DQ02) and late arrivals (DQ12) are still included.
+      UTM values are kept as delivered (DQ11) and mapped to channels in intermediate.
+    columns:
+      - name: event_id
+        description: Event identifier; the same event can be delivered twice.
+      - name: event_name
+        description: page_view, view_item, add_to_cart, begin_checkout or purchase - the steps of the conversion funnel.
+      - name: event_at
+        description: When the event happened, UTC.
+      - name: session_id
+        description: Visit identifier; sessions are built from it in int_web__sessions.
+      - name: anonymous_id
+        description: Browser cookie identifier, also for visitors who are not logged in.
+      - name: customer_id
+        description: Shop account of a logged-in visitor; null when not logged in. See customer_id in the shop models.
+      - name: page_path
+        description: Path of the visited page.
+      - name: utm_source_raw
+        description: Traffic source as delivered (e.g. google, Google, adwords, bing); spelling varies (DQ11). Empty for direct visits.
+      - name: utm_medium_raw
+        description: Traffic medium as delivered (e.g. cpc, CPC, organic, email); spelling varies (DQ11).
+      - name: utm_campaign_raw
+        description: Campaign name from the link; joins to the ad campaigns.
+      - name: device_category
+        description: desktop, mobile or tablet.
+      - name: product_id
+        description: '{{ doc("col_product_id") }}'
+      - name: order_id
+        description: Order of a purchase event; joins the web session to the shop order. Null for other events.
+      - name: purchase_value
+        description: Order value reported by the purchase event.
+      - name: purchase_currency
+        description: Currency of purchase_value.
+      - name: _batch_id
+        description: '{{ doc("col_batch_id") }}'
+      - name: _loaded_at
+        description: '{{ doc("col_loaded_at") }}'
