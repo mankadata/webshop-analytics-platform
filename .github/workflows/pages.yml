@@ -1,10 +1,13 @@
-# Publishes the site/ folder to GitHub Pages on every push to main that changes it.
-name: Publish site
+# Publishes the build log site and the dbt documentation to GitHub Pages.
+# The dbt docs need a real database (the catalog reads column types from it), so the
+# job starts its own PostgreSQL, loads the simulated raw data, builds and tests every
+# model, and only then generates the docs. A failing test stops the deployment.
+name: Publish site and dbt docs
 
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "dbt/**", "ingestion/**", "requirements.txt", ".github/workflows/pages.yml"]
   workflow_dispatch:                # allows a manual run from the Actions tab
 
 permissions:
@@ -22,11 +25,54 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
+    services:
+      postgres:                     # throw-away warehouse, only for this run
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: webshop
+          POSTGRES_PASSWORD: webshop
+          POSTGRES_DB: warehouse
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U webshop -d warehouse"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+
+    env:
+      DBT_PROFILES_DIR: .           # use dbt/webshop_analytics/profiles.yml (host localhost)
+      DO_NOT_TRACK: "1"             # no dbt usage statistics
+
     steps:
       - uses: actions/checkout@v5             # get the repository files
+
+      - uses: actions/setup-python@v5         # Python + pip cache
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Python packages
+        run: pip install -r requirements.txt
+
+      - name: Load raw data (source simulator)
+        working-directory: ingestion
+        run: python -m webshop_pipeline bootstrap --end-date 2026-11-08   # fixed date = same data every run
+
+      - name: dbt seed and build (models + tests)
+        working-directory: dbt/webshop_analytics
+        run: |
+          dbt seed
+          dbt build
+
+      - name: Generate dbt docs
+        working-directory: dbt/webshop_analytics
+        run: |
+          dbt docs generate --static          # one self-contained HTML file
+          mkdir -p ../../site/dbt-docs
+          cp target/static_index.html ../../site/dbt-docs/index.html
+
       - uses: actions/configure-pages@v5      # prepare Pages settings
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: site                          # publish only the site/ folder
+          path: site                          # build log + dbt-docs/
       - id: deployment
         uses: actions/deploy-pages@v4         # put it online
