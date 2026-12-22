@@ -28,7 +28,8 @@ star schemas for four business teams.
 
 ## Governance
 
-- Every model has a **layer tag** and an **owner** (`meta.owner`).
+- Every model has a **layer** and an **owner** (`meta`). Folders are the primary selectors
+  (`dbt build --select marts.finance`); tags are only used for exceptions such as `pii`.
 - Personal data is tagged **`pii`** (3 models, 17 columns) and never reaches the marts -
   the test `assert_no_pii_in_marts` enforces it.
 - Descriptions are also stored as **database comments** (`persist_docs`).

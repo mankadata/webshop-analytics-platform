@@ -81,5 +81,5 @@ dbt test --select test_type:singular   # business rule tests only
 - **Doc blocks** in `models/docs/`: shared column descriptions, business rules, the dbt docs landing page.
 - **KPI catalogue** (`kpi_definitions.md`) and **source-to-target mapping** (`source_to_target_mapping.md`), also in `models/docs/`.
 - **Exposures** (`models/exposures.yml`): the four consumer groups and the marts they use.
-- **Tags and meta:** every model has a layer tag and an owner; personal data is tagged `pii` and the test `assert_no_pii_in_marts` keeps it out of the marts.
+- **Meta and tags:** every model has a layer and an owner (`meta`). Folders are the primary selectors, tags are only used for exceptions that cut across folders: personal data is tagged `pii`, and the test `assert_no_pii_in_marts` keeps it out of the marts ([dbt Labs: how we structure our dbt projects](https://docs.getdbt.com/best-practices/how-we-structure/5-the-rest-of-the-project)).
 - **persist_docs:** all descriptions are also stored as table and column comments in the database.

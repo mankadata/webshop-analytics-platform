@@ -19,8 +19,7 @@ business rules, rebuilt by GitHub Actions on every change.
 | Source-to-target mapping | [mapping](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/docs/source_to_target_mapping.md) | 5 entities, raw column to mart column |
 | Report inventory | exposures (end of the lineage graph) | 4 consumer groups |
 | Data lineage | dbt docs lineage graph | 42 models |
-| Governance | layer tags, owners, PII tags + a test | 3 PII models, 17 PII columns, 0 in the marts |
-
+| Governance | layer and owner (`meta`), PII tags + a test | 3 PII models, 17 PII columns, 0 in the marts |
 ## What writing it down revealed
 
 - **"Customer" means three numbers:** 5,106 registered, 4,405 ordered, 4,385 bought. The KPI
