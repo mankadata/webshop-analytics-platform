@@ -85,8 +85,10 @@ flowchart LR
 
 > [!NOTE]
 > **To be continued... in January** 
-My free GitHub Codespaces hours ran out in December. The cloud computer that runs the database is on a break until the new month 
-Next up: step 9 (incremental models, snapshots, macros and performance tuning), then step 11 (Airflow and a bigger CI pipeline).
+> My free GitHub Codespaces hours ran out in December, so the cloud computer that runs the
+> database is on a break until the new month.<br>
+> **Next up:** step 9 (incremental models, snapshots, macros and performance tuning),
+> then step 11 (Airflow and a bigger CI pipeline).
 
 ## Technologies and why
 
