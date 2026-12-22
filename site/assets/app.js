@@ -9,6 +9,7 @@ const TABS = [
   { id: "api", label: "6 ECB API", file: "content/06-api-ingestion.md" },
   { id: "marts", label: "7 Marts", file: "content/07-marts.md" },
   { id: "tests", label: "8 Tests", file: "content/08-tests.md" },
+  { id: "documentation", label: "10 Docs & governance", file: "content/10-documentation.md" },
 ];
 
 const tabList = document.getElementById("tabs");
