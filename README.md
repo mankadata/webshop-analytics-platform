@@ -83,6 +83,14 @@ flowchart LR
 | 11 | Orchestration (Airflow) and CI (GitHub Actions) | planned |
 | 12 | Dashboards and reports | absolutely not! I love dashboards, but this project is big enough without them. Sorry, not sorry. |
 
+> [!NOTE]
+> **To be continued... in January** 🐾<br>
+> My free GitHub Codespaces hours ran out in December - the cloud computer that runs
+> the database is on a break until the new month (the dog would like to point out that
+> he never runs out of energy). Until then I write documentation in the browser, which needs no database.<br>
+> **Next up:** step 9 (incremental models, snapshots, macros and performance tuning),
+> then step 11 (Airflow and a bigger CI pipeline).
+
 ## Technologies and why
 
 | Technology | Role | Why |
