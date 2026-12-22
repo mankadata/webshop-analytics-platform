@@ -10,27 +10,36 @@ models:
       every profile change is a new row. Contains personal data; values that need
       real cleaning keep a `_raw` suffix and are standardised in
       `int_shop__customers_cleaned`.
+    config: {tags: [pii]}
     columns:
       - name: customer_id
         description: '{{ doc("col_customer_id") }}'
       - name: first_name_raw
         description: First name as typed by the customer (personal data).
+        config: {meta: {pii: true}, tags: [pii]}
       - name: last_name_raw
         description: Last name as typed by the customer (personal data).
+        config: {meta: {pii: true}, tags: [pii]}
       - name: email_raw
         description: E-mail as typed, not yet validated or normalised (personal data). Used to match accounts of the same person.
+        config: {meta: {pii: true}, tags: [pii]}
       - name: phone_raw
         description: Phone number as typed (personal data). The source renamed the column on 2026-03-01 (DQ15), so both names are read.
+        config: {meta: {pii: true}, tags: [pii]}
       - name: country_raw
         description: Country in many spellings ('HU', 'hu', 'Hungary', 'Magyarország'), mapped to ISO codes in intermediate (DQ11).
       - name: postal_code_raw
         description: Postal code as typed (personal data).
+        config: {meta: {pii: true}, tags: [pii]}
       - name: city
         description: City of the customer's address (personal data).
+        config: {meta: {pii: true}, tags: [pii]}
       - name: street
         description: Street address (personal data).
+        config: {meta: {pii: true}, tags: [pii]}
       - name: birth_date_raw
         description: Birth date as text; can be 'N/A' or impossible (DQ01, DQ09). Personal data.
+        config: {meta: {pii: true}, tags: [pii]}
       - name: customer_type
         description: B2C (private) or B2B (business) customer.
       - name: vat_number_raw

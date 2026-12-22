@@ -10,28 +10,37 @@ models:
       birth date, VAT number). Values that cannot be repaired become null and are listed
       in dq_issue. Contains personal data.
       {{ doc("rule_deduplication") }}
+    config: {tags: [pii]}
     columns:
       - name: customer_id
         description: '{{ doc("col_customer_id") }}'
         data_tests: [unique, not_null]
       - name: first_name
         description: First name, casing fixed when it was all upper or all lower case (personal data).
+        config: {meta: {pii: true}, tags: [pii]}  
       - name: last_name
         description: Last name, casing fixed the same way (personal data).
+        config: {meta: {pii: true}, tags: [pii]}
       - name: email
         description: Normalised e-mail (lower case, no spaces); null when not valid (personal data).
+        config: {meta: {pii: true}, tags: [pii]}
       - name: phone
         description: Phone number in E.164 format, e.g. +36301234567; null when not valid (personal data).
+        config: {meta: {pii: true}, tags: [pii]}
       - name: country_code
         description: ISO country code, mapped from the many spellings with the country_codes seed.
       - name: postal_code
         description: Postal code with letter prefix removed; null when the length is wrong for the country (personal data).
+        config: {meta: {pii: true}, tags: [pii]}
       - name: city
         description: City, trimmed (personal data).
+        config: {meta: {pii: true}, tags: [pii]}
       - name: street
         description: Street address, trimmed (personal data).
+        config: {meta: {pii: true}, tags: [pii]}
       - name: birth_date
         description: Birth date; null when impossible (in the future or customer younger than 16 at signup). Personal data.
+        config: {meta: {pii: true}, tags: [pii]}
       - name: customer_type
         description: B2C (private) or B2B (business).
       - name: vat_number
@@ -57,6 +66,7 @@ models:
     description: >
       Maps every customer account to one person (DQ03). One row per account.
       {{ doc("rule_customer_identity") }}
+    config: {tags: [pii]}
     columns:
       - name: customer_id
         description: '{{ doc("col_customer_id") }}'
@@ -70,6 +80,7 @@ models:
         description: Number of accounts of the same person.
       - name: email
         description: Normalised e-mail used for the matching (personal data).
+        config: {meta: {pii: true}, tags: [pii]}
 
   - name: int_shop__orders_cleaned
     description: >
