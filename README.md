@@ -7,6 +7,7 @@
 > The build log below shows what is finished and what comes next.
 
 **Build log site:** https://mankadata.github.io/webshop-analytics-platform/
+**dbt docs (lineage and data dictionary):** https://mankadata.github.io/webshop-analytics-platform/dbt-docs/
 
 > [!NOTE]
 > **Why PostgreSQL - and a few words about me**<br>
@@ -54,15 +55,16 @@ flowchart LR
 |---|---|---|
 | Silver and gold layers with dbt | `dbt/webshop_analytics/models/intermediate`, `models/marts` | done |
 | Dimensional model (Kimball, conformed dimensions, bus matrix) | `models/marts`, site tab "7 Marts" | done |
-| Data quality with dbt data tests | `*.yml` files, `tests/` (85 tests) | done |
+| Data quality with dbt data tests | `*.yml` files, `tests/` (86 tests) | done |
 | API ingestion with Python | `api_ingestion/ecb_rates.py` | done |
-| Business logic documentation | `models/docs/business_rules.md` | in progress |
-| Data dictionary | column descriptions in the `*.yml` files, dbt docs | planned |
-| Standardized KPI definitions | `models/docs/kpi_definitions.md` | planned |
-| Source-to-target mapping | `models/docs/source_to_target_mapping.md` | planned |
-| Report inventory | `models/exposures.yml` | planned |
-| Data lineage | dbt docs site | planned |
-| Governance: owners, layers, PII | `meta` and `tags` in `dbt_project.yml` and the `*.yml` files | planned |
+| Business logic documentation | [`models/docs/business_rules.md`](dbt/webshop_analytics/models/docs/business_rules.md), shown in the dbt docs | done |
+| Data dictionary | column descriptions for all 538 columns, also as database comments | done |
+| Standardized KPI definitions | [`models/docs/kpi_definitions.md`](dbt/webshop_analytics/models/docs/kpi_definitions.md) | done |
+| Source-to-target mapping | [`models/docs/source_to_target_mapping.md`](dbt/webshop_analytics/models/docs/source_to_target_mapping.md) | done |
+| Report inventory | [`models/exposures.yml`](dbt/webshop_analytics/models/exposures.yml) - 4 consumer groups | done |
+| Data lineage | [dbt docs site](https://mankadata.github.io/webshop-analytics-platform/dbt-docs/) | done |
+| Governance: owners, layers, PII | `meta` and `tags`, test `assert_no_pii_in_marts` | done |
+| CI with GitHub Actions | [`.github/workflows/pages.yml`](.github/workflows/pages.yml) - builds, tests and publishes on every push | first version |
 
 ## Progress
 
@@ -77,7 +79,7 @@ flowchart LR
 | 7 | Marts: dimensions, facts, business marts | done |
 | 8 | Data quality tests: schema and custom tests | done |
 | 9 | Incremental models, snapshots, macros | planned |
-| 10 | Documentation, tags and data governance | in progress |
+| 10 | Documentation, tags and data governance | done |
 | 11 | Orchestration (Airflow) and CI (GitHub Actions) | planned |
 | 12 | Dashboards and reports | absolutely not! I love dashboards, but this project is big enough without them. Sorry, not sorry. |
 
