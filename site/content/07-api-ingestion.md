@@ -1,4 +1,6 @@
-# Step 6 - Own Python ingestion from the ECB API
+# Step 7 - Own Python ingestion from the ECB API
+
+*Phase: Build · Step 7 of 12*
 
 ## Goal
 

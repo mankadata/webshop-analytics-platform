@@ -1,14 +1,15 @@
 // Build log tabs. To add a step: write content/NN-name.md and add one line here.
 const TABS = [
   { id: "overview", label: "0 Overview", file: "content/00-overview.md" },
-  { id: "setup", label: "1 Setup", file: "content/01-setup.md" },
-  { id: "data-sources", label: "2 Data sources", file: "content/02-data-sources.md" },
-  { id: "profiling", label: "3 Data profiling", file: "content/03-profiling.md" },
-  { id: "staging", label: "4 Staging", file: "content/04-staging.md" },
-  { id: "intermediate", label: "5 Intermediate", file: "content/05-intermediate.md" },
-  { id: "api", label: "6 ECB API", file: "content/06-api-ingestion.md" },
-  { id: "marts", label: "7 Marts", file: "content/07-marts.md" },
-  { id: "tests", label: "8 Tests", file: "content/08-tests.md" },
+  { id: "requirements", label: "1 Requirements", file: "content/01-requirements.md" },
+  { id: "setup", label: "2 Setup", file: "content/02-setup.md" },
+  { id: "data-sources", label: "3 Data sources", file: "content/03-data-sources.md" },
+  { id: "profiling", label: "4 Data profiling", file: "content/04-profiling.md" },
+  { id: "staging", label: "5 Staging", file: "content/05-staging.md" },
+  { id: "intermediate", label: "6 Intermediate", file: "content/06-intermediate.md" },
+  { id: "api", label: "7 ECB API", file: "content/07-api-ingestion.md" },
+  { id: "marts", label: "8 Marts", file: "content/08-marts.md" },
+  { id: "tests", label: "9 Tests", file: "content/09-tests.md" },
   { id: "documentation", label: "10 Docs & governance", file: "content/10-documentation.md" },
 ];
 

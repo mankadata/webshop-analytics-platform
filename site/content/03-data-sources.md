@@ -1,4 +1,6 @@
-# Step 2 - Data sources
+# Step 3 - Data sources
+
+*Phase: Analyse · Step 3 of 12*
 
 ## Goal
 

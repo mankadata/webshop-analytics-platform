@@ -1,4 +1,6 @@
-# Step 7 - Marts
+# Step 8 - Marts
+
+*Phase: Build · Step 8 of 12*
 
 ## Goal
 
@@ -89,7 +91,7 @@ flowchart LR
 The first margin check showed **27.4 % in 2025 falling to 23.2 % in 2026**. The cause was not
 the business: 23 products sold from the opening stock had no purchase order, so their cost was 0.
 Taking the cost from the stock movements instead, the margin is **23.5 % and 23.2 %** - stable.
-A test now guards it (step 8).
+A test now guards it (9).
 
 > **Privacy by design.** `dim_customers` holds no names, e-mails or phone numbers. Personal
 > data stays in the intermediate layer; the marts carry only what analysis needs.

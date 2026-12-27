@@ -1,4 +1,6 @@
-# Step 1 - Setup: warehouse and dbt project
+# Step 2 - Setup: warehouse and dbt project
+
+*Phase: Foundation · Step 2 of 12*
 
 ## Goal
 

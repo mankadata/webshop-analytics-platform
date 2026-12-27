@@ -1,8 +1,10 @@
-# Step 8 - Data quality tests
+# Step 9 - Data quality tests
+
+*Phase: Quality · Step 9 of 12*
 
 ## Goal
 
-Turn the manual checks of steps 5 and 7 into rules that dbt runs every time.
+Turn the manual checks of steps 6 and 8 into rules that dbt runs every time.
 A test is a query that returns the **bad rows** - an empty result means the test passed.
 
 ## Result
@@ -14,7 +16,7 @@ Done. PASS=82 WARN=3 ERROR=0 TOTAL=85
 
 The three warnings are known issues, kept visible on purpose: 35 order lines for unknown
 products, 4 products with negative stock today, and no order in the last 7 days (the daily
-load is not scheduled yet - Airflow comes in step 11).
+load is not scheduled yet - Airflow comes 2).
 
 ## Data tests (built in, YAML)
 

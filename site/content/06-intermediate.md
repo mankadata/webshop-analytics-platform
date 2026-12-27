@@ -1,4 +1,6 @@
-# Step 5 - Intermediate
+# Step 6 - Intermediate
+
+*Phase: Build · Step 6 of 12*
 
 ## Goal
 

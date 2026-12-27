@@ -1,4 +1,6 @@
-# Step 4 - Staging
+# Step 5 - Staging
+
+*Phase: Build · Step 5 of 12*
 
 ## Goal
 
