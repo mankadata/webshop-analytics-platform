@@ -9,8 +9,8 @@
 **dbt docs (lineage and data dictionary):** https://mankadata.github.io/webshop-analytics-platform/dbt-docs/
 
 > [!NOTE]
-> At work we moved from an on-premises Oracle database to a modern cloud data warehouse, Amazon Redshift.
-> Redshift's SQL is based on PostgreSQL, so this project uses PostgreSQL as a free, local stand-in. <br>
+At work we moved from an on-premises Oracle database to a modern cloud data warehouse, Amazon Redshift.<br>
+Redshift's SQL is based on PostgreSQL, so this project uses PostgreSQL as a free, local stand-in. <br>
 > Almost everything I know I learned on the job, so some of my solutions may not be perfect and could be improved.
 > If you find a mistake or have a suggestion, feel free to contact me on [LinkedIn](https://www.linkedin.com/in/mmariann/). I am always happy to learn.<br>
 > What I bring is an enthusiastic attitude, I always try to learn something new and keep developing.
