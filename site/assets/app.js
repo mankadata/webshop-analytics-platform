@@ -1,19 +1,41 @@
-// Build log tabs. To add a step: write content/NN-name.md and add one line here.
-const TABS = [
-  { id: "overview", label: "0 Overview", file: "content/00-overview.md" },
-  { id: "requirements", label: "1 Requirements", file: "content/01-requirements.md" },
-  { id: "setup", label: "2 Setup", file: "content/02-setup.md" },
-  { id: "data-sources", label: "3 Data sources", file: "content/03-data-sources.md" },
-  { id: "profiling", label: "4 Data profiling", file: "content/04-profiling.md" },
-  { id: "staging", label: "5 Staging", file: "content/05-staging.md" },
-  { id: "intermediate", label: "6 Intermediate", file: "content/06-intermediate.md" },
-  { id: "api", label: "7 ECB API", file: "content/07-api-ingestion.md" },
-  { id: "marts", label: "8 Marts", file: "content/08-marts.md" },
-  { id: "tests", label: "9 Tests", file: "content/09-tests.md" },
-  { id: "documentation", label: "10 Docs & governance", file: "content/10-documentation.md" },
+// Build log navigation: phases are the main tabs, steps are the sub-tabs of a phase.
+// To add a step: write content/NN-name.md and add one line to the phase it belongs to.
+const PHASES = [
+  { id: "overview", label: "Overview", steps: [
+    { id: "overview", label: "Overview", file: "content/00-overview.md" },
+  ] },
+  { id: "plan", label: "Plan", steps: [
+    { id: "requirements", n: 1, label: "Requirements", file: "content/01-requirements.md" },
+  ] },
+  { id: "foundation", label: "Foundation", steps: [
+    { id: "setup", n: 2, label: "Setup", file: "content/02-setup.md" },
+  ] },
+  { id: "analyse", label: "Analyse", steps: [
+    { id: "data-sources", n: 3, label: "Data sources", file: "content/03-data-sources.md" },
+    { id: "profiling", n: 4, label: "Data profiling", file: "content/04-profiling.md" },
+  ] },
+  { id: "build", label: "Build", steps: [
+    { id: "staging", n: 5, label: "Staging", file: "content/05-staging.md" },
+    { id: "intermediate", n: 6, label: "Intermediate", file: "content/06-intermediate.md" },
+    { id: "api", n: 7, label: "ECB API", file: "content/07-api-ingestion.md" },
+    { id: "marts", n: 8, label: "Marts", file: "content/08-marts.md" },
+  ] },
+  { id: "quality", label: "Quality", steps: [
+    { id: "tests", n: 9, label: "Tests", file: "content/09-tests.md" },
+  ] },
+  { id: "document", label: "Document & govern", steps: [
+    { id: "documentation", n: 10, label: "Docs & governance", file: "content/10-documentation.md" },
+  ] },
+  { id: "automate", label: "Automate & scale", steps: [
+    { id: "automate", label: "Planned", file: "content/11-automate.md" },
+  ] },
 ];
 
-const tabList = document.getElementById("tabs");
+// One flat list of all pages, in reading order (used for lookup and previous / next)
+const PAGES = PHASES.flatMap((phase) => phase.steps.map((step) => ({ ...step, phase })));
+
+const phaseList = document.getElementById("tabs");
+const stepList = document.getElementById("steps");
 const content = document.getElementById("content");
 const pager = document.getElementById("pager");
 const cache = new Map(); // Markdown already downloaded, by file name
@@ -24,14 +46,16 @@ if (window.mermaid) {
   mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral" });
 }
 
-// Build the tab bar once
-for (const tab of TABS) {
+const stepLabel = (step) => (step.n ? `${step.n} ${step.label}` : step.label);
+
+// Main tabs: one per phase, linking to the first page of the phase
+for (const phase of PHASES) {
   const link = document.createElement("a");
-  link.href = `#${tab.id}`;
-  link.id = `tab-${tab.id}`;
-  link.textContent = tab.label;
+  link.href = `#${phase.steps[0].id}`;
+  link.id = `tab-${phase.id}`;
+  link.textContent = phase.label;
   link.setAttribute("role", "tab");
-  tabList.appendChild(link);
+  phaseList.appendChild(link);
 }
 
 async function loadMarkdown(file) {
@@ -43,22 +67,31 @@ async function loadMarkdown(file) {
   return cache.get(file);
 }
 
-async function show(id) {
-  const index = Math.max(0, TABS.findIndex((t) => t.id === id));
-  const tab = TABS[index];
+async function show(hash) {
+  // A hash can name a page (#marts) or a phase (#build = its first page)
+  let index = PAGES.findIndex((p) => p.id === hash);
+  if (index < 0) index = Math.max(0, PAGES.findIndex((p) => p.phase.id === hash));
+  const page = PAGES[index];
 
-  // Highlight the active tab
-  for (const link of tabList.children) {
-    const active = link.id === `tab-${tab.id}`;
+  // Highlight the active phase
+  for (const link of phaseList.children) {
+    const active = link.id === `tab-${page.phase.id}`;
     link.classList.toggle("active", active);
     link.setAttribute("aria-selected", String(active));
   }
 
-  // Render the Markdown of the tab
+  // Sub-tabs: the steps of the active phase (hidden for single-page phases without a number)
+  const steps = page.phase.steps;
+  stepList.hidden = steps.length === 1 && !steps[0].n;
+  stepList.innerHTML = steps
+    .map((s) => `<a href="#${s.id}" class="${s.id === page.id ? "active" : ""}">${stepLabel(s)}</a>`)
+    .join("");
+
+  // Render the Markdown of the page
   try {
-    content.innerHTML = marked.parse(await loadMarkdown(tab.file));
+    content.innerHTML = marked.parse(await loadMarkdown(page.file));
   } catch (error) {
-    content.innerHTML = `<p class="error">Could not load <code>${tab.file}</code> (${error.message}).
+    content.innerHTML = `<p class="error">Could not load <code>${page.file}</code> (${error.message}).
       When previewing locally, serve the folder: <code>python -m http.server 8000 --directory site</code></p>`;
   }
 
@@ -80,14 +113,14 @@ async function show(id) {
     wrapper.appendChild(table);
   }
 
-  // Previous / next links at the bottom
-  const prev = TABS[index - 1];
-  const next = TABS[index + 1];
+  // Previous / next page at the bottom, across phases
+  const prev = PAGES[index - 1];
+  const next = PAGES[index + 1];
   pager.innerHTML =
-    (prev ? `<a class="prev" href="#${prev.id}">Previous: ${prev.label}</a>` : "<span></span>") +
-    (next ? `<a class="next" href="#${next.id}">Next: ${next.label}</a>` : "");
+    (prev ? `<a class="prev" href="#${prev.id}">← ${stepLabel(prev)}</a>` : "<span></span>") +
+    (next ? `<a class="next" href="#${next.id}">${stepLabel(next)} →</a>` : "");
 
-  document.title = `${tab.label.replace(/^\d+\s/, "")} | WebShop Pro Analytics`;
+  document.title = `${page.label} | WebShop Pro Analytics`;
   if (!firstRender) {
     window.scrollTo({ top: 0 });
     content.focus({ preventScroll: true });
@@ -97,5 +130,3 @@ async function show(id) {
 
 window.addEventListener("hashchange", () => show(location.hash.slice(1)));
 show(location.hash.slice(1));
-
-

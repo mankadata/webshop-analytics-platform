@@ -103,3 +103,34 @@ main { padding: 40px 0 24px; }
   .header-inner { padding-top: 32px; }
   .prose pre { font-size: 0.85rem; }
 }
+
+
+/* ---------- Step sub-tabs (the steps of the active phase) ---------- */
+.step-list { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 0 12px; border-top: 1px solid var(--line); }
+.step-list[hidden] { display: none; }
+.step-list a {
+  padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px;
+  color: var(--muted); text-decoration: none; font-size: 0.92rem; font-weight: 600; background: var(--bg);
+}
+.step-list a:hover { color: var(--ink); border-color: var(--muted); }
+.step-list a.active { color: var(--surface); background: var(--accent); border-color: var(--accent); }
+
+/* ---------- Lifecycle cards on the overview page ---------- */
+.lifecycle { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; margin: 8px 0 24px; }
+.phase-card {
+  background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--accent);
+  border-radius: 8px; padding: 16px 18px;
+}
+.phase-card.planned { border-top-color: var(--line); }
+.phase-card .phase-no { color: var(--accent); font-weight: 600; font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; margin: 0; }
+.phase-card h3 { margin: 4px 0 8px; font-size: 1.15rem; }
+.phase-card p { color: var(--muted); font-size: 0.93rem; margin: 0 0 10px; }
+.phase-card ul { list-style: none; padding: 0; margin: 0; font-size: 0.93rem; }
+.phase-card li { padding: 6px 0; border-top: 1px dashed var(--line); margin: 0; }
+.phase-card li a { font-weight: 600; text-decoration: none; }
+.phase-card li span { display: block; color: var(--muted); font-size: 0.86rem; }
+.status { font-style: normal; float: right; font-size: 0.75rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; }
+.status.done { background: #e3efe3; color: #2f6b34; }
+.status.planned { background: var(--code-bg); color: var(--muted); border: 1px solid var(--line); }
+@media (prefers-color-scheme: dark) { .status.done { background: #1f3323; color: #8fd19a; } }
+.prose .lifecycle a { color: var(--link); }
