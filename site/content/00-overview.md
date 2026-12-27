@@ -61,16 +61,18 @@ GitHub Codespaces with VS Code
 Each tab of this site documents one step: the goal, what was built, the decisions behind it
 and how it was verified.
 
-| Step | Topic | Status |
-|---|---|---|
-| 1 | Setup: warehouse and dbt project | done |
-| 2 | Data sources: raw data and source declarations | done |
-| 3 | Data profiling: what the raw data looks like | done |
-| 4 | Staging models | done |
-| 5 | Intermediate: cleaning, deduplication, reconciliation | done |
-| 6 | Own Python ingestion from the ECB API | done |
-| 7 | Marts: dimensions, facts, business marts | done |
-| 8 | Data quality tests: schema and custom tests | done |
-| 9 | Incremental models, snapshots, macros | planned |
-| 10 | Documentation, tags and data governance | done|
-| 11 | Orchestration (Airflow) and CI (GitHub Actions) | planned |
+| Phase | Step | Topic | Status |
+|---|---|---|---|
+| Plan | 1 | Requirements: report inventory and KPI definitions | done |
+| Foundation | 2 | Setup: warehouse and dbt project | done |
+| Analyse | 3 | Data sources: raw data and source declarations | done |
+| Analyse | 4 | Data profiling: what the raw data looks like | done |
+| Build | 5 | Staging models | done |
+| Build | 6 | Intermediate: cleaning, deduplication, reconciliation | done |
+| Build | 7 | Own Python ingestion from the ECB API | done |
+| Build | 8 | Marts: dimensions, facts, business marts | done |
+| Quality | 9 | Data quality tests: schema and custom tests | done |
+| Document & govern | 10 | Data dictionary, lineage and data governance | done |
+| Automate & scale | 11 | Incremental models, snapshots, macros | planned |
+| Automate & scale | 12 | Orchestration (Airflow) and CI (GitHub Actions) | planned |
+| - | 13 | Dashboards and reports | absolutely not! I love dashboards, but this project is big enough without them. Sorry, not sorry. |
