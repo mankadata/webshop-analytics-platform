@@ -9,11 +9,11 @@
 **dbt docs (lineage and data dictionary):** https://mankadata.github.io/webshop-analytics-platform/dbt-docs/
 
 > [!NOTE]
-At work we moved from an on-premises Oracle database to a modern cloud data warehouse, Amazon Redshift.<br>
-Redshift's SQL is based on PostgreSQL, so this project uses PostgreSQL as a free, local stand-in. <br>
+> At work we moved from an on-premises Oracle database to a modern cloud data warehouse, Amazon Redshift.<br>
+> Redshift's SQL is based on PostgreSQL, so this project uses PostgreSQL as a free, local stand-in. <br>
 > Almost everything I know I learned on the job, so some of my solutions may not be perfect and could be improved.
 > If you find a mistake or have a suggestion, feel free to contact me on [LinkedIn](https://www.linkedin.com/in/mmariann/). I am always happy to learn.<br>
-> What I bring is an enthusiastic attitude, I always try to learn something new and keep developing.
+> What I bring is an enthusiastic attitude, I always try to learn something new and keep developing. 
 > That is the point of this project too, to learn and to grow my knowledge.
 
 ## Technologies and why
@@ -59,19 +59,19 @@ flowchart LR
 
 | Phase | Skill | Where to find it | Status |
 |---|---|---|---|
-| Analyse | Report inventory | [`models/exposures.yml`](dbt/webshop_analytics/models/exposures.yml) - 4 consumer groups | done |
-| Analyse | Standardized KPI definitions | [`models/docs/kpi_definitions.md`](dbt/webshop_analytics/models/docs/kpi_definitions.md) | done |
-| Analyse | Data profiling | site tab "3 Profiling" | done |
+| Plan | Report inventory | [`models/exposures.yml`](dbt/webshop_analytics/models/exposures.yml) - 4 consumer groups | done |
+| Plan | Standardized KPI definitions | [`models/docs/kpi_definitions.md`](dbt/webshop_analytics/models/docs/kpi_definitions.md) | done |
+| Analyse | Data profiling | site tab "4 Data profiling" | done |
 | Analyse | Source-to-target mapping | [`models/docs/source_to_target_mapping.md`](dbt/webshop_analytics/models/docs/source_to_target_mapping.md) | done |
 | Build | API ingestion with Python | [`api_ingestion/ecb_rates.py`](api_ingestion/ecb_rates.py) | done |
 | Build | Silver and gold layers with dbt | [`models/intermediate`](dbt/webshop_analytics/models/intermediate), [`models/marts`](dbt/webshop_analytics/models/marts) | done |
 | Build | Dimensional model (Kimball, conformed dimensions, bus matrix) | `models/marts`, site tab "8 Marts" | done |
 | Quality | Data quality with dbt data tests | `*.yml` files, [`tests/`](dbt/webshop_analytics/tests) (86 tests) | done |
-| Document | Business logic documentation | [`models/docs/business_rules.md`](dbt/webshop_analytics/models/docs/business_rules.md), shown in the dbt docs | done |
-| Document | Data dictionary | column descriptions for all 538 columns, also as database comments | done |
-| Document | Data lineage | [dbt docs site](https://mankadata.github.io/webshop-analytics-platform/dbt-docs/) | done |
-| Govern | Governance: owners, layers, PII | `meta` and `tags`, test `assert_no_pii_in_marts` | done |
-| Automate | CI with GitHub Actions | [`.github/workflows/pages.yml`](.github/workflows/pages.yml) - builds, tests and publishes on every push | first version |
+| Document & govern | Business logic documentation | [`models/docs/business_rules.md`](dbt/webshop_analytics/models/docs/business_rules.md), shown in the dbt docs | done |
+| Document & govern | Data dictionary | column descriptions for all 538 columns, also as database comments | done |
+| Document & govern | Data lineage | [dbt docs site](https://mankadata.github.io/webshop-analytics-platform/dbt-docs/) | done |
+| Document & govern | Governance: owners, layers, PII | `meta` and `tags`, test `assert_no_pii_in_marts` | done |
+| Automate & scale | CI with GitHub Actions | [`.github/workflows/pages.yml`](.github/workflows/pages.yml) - builds, tests and publishes on every push | first version |
 
 ## Progress
 
@@ -97,7 +97,7 @@ flowchart LR
   (`ingestion/`), so there are no real customers or transactions. The simulator plays the
   role of the data engineering team.
 - **AI-assisted development:** this project is built with Claude as a pair
-  programmer. This is the way I also work at my work. Claude helps me, reviews my SQL, dbt
+  programmer. This is also how I work at my job. Claude helps me, reviews my SQL, dbt
   models, YAML and documentation, and suggests what I could improve, always with a source,
   so I can check the recommendation myself.
   It speeds up my learning and brings in perspectives I would not have thought of.
