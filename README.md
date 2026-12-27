@@ -5,8 +5,8 @@
 > This is a personal learning and pet project that I build step by step, as my time and energy allow. <br>
 > I also have a dog, so this is a pet project in more than one sense, and the other pet has priority. <br>
 
-> **Build log site:** https://mankadata.github.io/webshop-analytics-platform/
-> **dbt docs (lineage and data dictionary):** https://mankadata.github.io/webshop-analytics-platform/dbt-docs/
+**Build log site:** https://mankadata.github.io/webshop-analytics-platform/ <br>
+**dbt docs (lineage and data dictionary):** https://mankadata.github.io/webshop-analytics-platform/dbt-docs/
 
 > [!NOTE]
 > At work we moved from an on-premises Oracle database to a modern cloud data warehouse, Amazon Redshift.
@@ -65,7 +65,7 @@ flowchart LR
 | Analyse | Source-to-target mapping | [`models/docs/source_to_target_mapping.md`](dbt/webshop_analytics/models/docs/source_to_target_mapping.md) | done |
 | Build | API ingestion with Python | [`api_ingestion/ecb_rates.py`](api_ingestion/ecb_rates.py) | done |
 | Build | Silver and gold layers with dbt | [`models/intermediate`](dbt/webshop_analytics/models/intermediate), [`models/marts`](dbt/webshop_analytics/models/marts) | done |
-| Build | Dimensional model (Kimball, conformed dimensions, bus matrix) | `models/marts`, site tab "7 Marts" | done |
+| Build | Dimensional model (Kimball, conformed dimensions, bus matrix) | `models/marts`, site tab "8 Marts" | done |
 | Quality | Data quality with dbt data tests | `*.yml` files, [`tests/`](dbt/webshop_analytics/tests) (86 tests) | done |
 | Document | Business logic documentation | [`models/docs/business_rules.md`](dbt/webshop_analytics/models/docs/business_rules.md), shown in the dbt docs | done |
 | Document | Data dictionary | column descriptions for all 538 columns, also as database comments | done |
@@ -75,27 +75,21 @@ flowchart LR
 
 ## Progress
 
-| Step | Topic | Status |
-|---|---|---|
-| 1 | Setup: warehouse and dbt project | done |
-| 2 | Data sources: raw data and source declarations | done |
-| 3 | Data profiling: what the raw data looks like | done |
-| 4 | Staging models | done |
-| 5 | Intermediate: cleaning, deduplication, reconciliation | done |
-| 6 | Own Python ingestion from the ECB API | done |
-| 7 | Marts: dimensions, facts, business marts | done |
-| 8 | Data quality tests: schema and custom tests | done |
-| 9 | Incremental models, snapshots, macros | planned |
-| 10 | Documentation, tags and data governance | done |
-| 11 | Orchestration (Airflow) and CI (GitHub Actions) | planned |
-| 12 | Dashboards and reports | absolutely not! I love dashboards, but this project is big enough without them. Sorry, not sorry. |
-
-> [!NOTE]
-> **To be continued... in January** 
-> My free GitHub Codespaces hours ran out in December, so the cloud computer that runs the
-> database is on a break until the new month.<br>
-> **Next up:** step 9 (incremental models, snapshots, macros and performance tuning),
-> then step 11 (Airflow and a bigger CI pipeline).
+| Phase | Step | Topic | Status |
+|---|---|---|---|
+| Plan | 1 | Requirements: report inventory and KPI definitions | done |
+| Foundation | 2 | Setup: warehouse and dbt project | done |
+| Analyse | 3 | Data sources: raw data and source declarations | done |
+| Analyse | 4 | Data profiling: what the raw data looks like | done |
+| Build | 5 | Staging models | done |
+| Build | 6 | Intermediate: cleaning, deduplication, reconciliation | done |
+| Build | 7 | Own Python ingestion from the ECB API | done |
+| Build | 8 | Marts: dimensions, facts, business marts | done |
+| Quality | 9 | Data quality tests: schema and custom tests | done |
+| Document & govern | 10 | Data dictionary, lineage and data governance | done |
+| Automate & scale | 11 | Incremental models, snapshots, macros | planned |
+| Automate & scale | 12 | Orchestration (Airflow) and CI (GitHub Actions) | planned |
+| - | 13 | Dashboards and reports | absolutely not! I love dashboards, but this project is big enough without them. Sorry, not sorry. |
 
 ## Acknowledgements
 
