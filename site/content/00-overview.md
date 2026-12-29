@@ -35,15 +35,14 @@ Analytics engineering turns raw source data into trusted, documented data produc
 follows a lifecycle: the business questions come first, the data is analysed before it is
 modelled, every transformation layer has a single responsibility, and quality, documentation
 and automation are part of the product, not an afterthought. This build log follows the same
-phases - each phase is a tab above, each step a page within it.
+phases, each phase is a tab above, each step a page within it.
 
 <div class="lifecycle">
 
 <div class="phase-card">
 <p class="phase-no">Phase 1</p>
 <h3>Plan</h3>
-<p>Identify the consumers of the data, the decisions they make and the KPIs they need -
-with one agreed definition per KPI.</p>
+<p>Identify the consumers of the data, the decisions they make and the KPIs they need with one agreed definition per KPI.</p>
 <ul>
 <li><a href="#requirements">1 Requirements</a><em class="status done">done</em><span>report inventory, standardized KPI definitions</span></li>
 </ul>
@@ -61,7 +60,7 @@ with one agreed definition per KPI.</p>
 <div class="phase-card">
 <p class="phase-no">Phase 3</p>
 <h3>Analyse</h3>
-<p>Understand each source - structure, grain, formats and defects - before designing the model.</p>
+<p>Understand each source, structure, grain, formats and defects, before designing the model.</p>
 <ul>
 <li><a href="#data-sources">3 Data sources</a><em class="status done">done</em><span>six systems, raw layer, source freshness, DQ catalogue</span></li>
 <li><a href="#profiling">4 Data profiling</a><em class="status done">done</em><span>completeness, uniqueness, validity and consistency in SQL</span></li>
@@ -113,8 +112,8 @@ handling of personal data.</p>
 
 </div>
 
-Out of scope: dashboards and reports - absolutely not! I love dashboards, but this project
-is big enough without them. Sorry, not sorry.
+Out of scope: dashboards and reports. Absolutely not! I love dashboards, but this project
+is big enough without them. 
 
 
 ## Architecture
@@ -135,7 +134,7 @@ flowchart TB
 ```
 
 Data flows from top to bottom. Data engineering lands the source exports in the `raw_*`
-schemas; **this project's focus is everything after that** - the dbt layers that turn raw
+schemas; **this project's focus is everything after that**, the dbt layers that turn raw
 data into trusted business tables.
 
 ## Layers
@@ -145,14 +144,14 @@ dbt naming is used, with the medallion (lakehouse) equivalent in brackets:
 | Layer | Schema | Responsibility | Materialization |
 |---|---|---|---|
 | Raw | `raw_<source>` | files loaded as-is, every column text, with lineage columns | tables, loaded by Python |
-| Staging (bronze) | `staging` | one model per source table: rename, cast, flatten JSON - nothing dropped | view |
+| Staging (bronze) | `staging` | one model per source table: rename, cast, flatten JSON, nothing dropped! | view |
 | Intermediate (silver) | `intermediate` | clean, deduplicate, join, convert currencies, apply business rules | view (table where needed) |
 | Marts (gold) | `marts` | dimensions, facts and reports for the business | table |
 
 ## Tech stack
 
-PostgreSQL 16 in Docker, as a free stand-in for Amazon Redshift · dbt Core 1.12 · Python 3 ·
-GitHub Actions · GitHub Codespaces with VS Code · Apache Airflow (planned)
+PostgreSQL 16 in Docker, as a free stand-in for Amazon Redshift · dbt Core · Python ·
+GitHub Actions · GitHub Codespaces with VS Code
 
 ## Build log
 
@@ -173,4 +172,3 @@ and how it was verified.
 | Document & govern | 10 | Data dictionary, lineage and data governance | done |
 | Automate & scale | 11 | Incremental models, snapshots, macros | planned |
 | Automate & scale | 12 | Orchestration (Airflow) and CI (GitHub Actions) | planned |
-| - | 13 | Dashboards and reports | absolutely not! I love dashboards, but this project is big enough without them. Sorry, not sorry. |
