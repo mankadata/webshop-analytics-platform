@@ -66,7 +66,7 @@ flowchart LR
 | Build | API ingestion with Python | [`api_ingestion/ecb_rates.py`](api_ingestion/ecb_rates.py) | done |
 | Build | Silver and gold layers with dbt | [`models/intermediate`](dbt/webshop_analytics/models/intermediate), [`models/marts`](dbt/webshop_analytics/models/marts) | done |
 | Build | Dimensional model (Kimball, conformed dimensions, bus matrix) | `models/marts`, site tab "8 Marts" | done |
-| Quality | Data quality with dbt data tests | `*.yml` files, [`tests/`](dbt/webshop_analytics/tests) (86 tests) | done |
+| Quality | Data quality with dbt data tests | `*.yml` files, [`tests/`](dbt/webshop_analytics/tests) (99 tests) | done |
 | Document & govern | Business logic documentation | [`models/docs/business_rules.md`](dbt/webshop_analytics/models/docs/business_rules.md), shown in the dbt docs | done |
 | Document & govern | Data dictionary | column descriptions for all 538 columns, also as database comments | done |
 | Document & govern | Data lineage | [dbt docs site](https://mankadata.github.io/webshop-analytics-platform/dbt-docs/) | done |

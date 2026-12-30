@@ -19,7 +19,7 @@ business rules, rebuilt by GitHub Actions on every change.
 | Data dictionary | column descriptions in the `*.yml` files, stored as database comments too | 538 of 538 columns |
 | Business logic documentation | doc blocks, shown in the model descriptions | 11 rules, 16 shared columns |
 | Source-to-target mapping | [mapping](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/docs/source_to_target_mapping.md) | 5 entities, raw column to mart column |
-| Data lineage | dbt docs lineage graph, ending in the 4 consumer groups of step 1 | 42 models |
+| Data lineage | dbt docs lineage graph, ending in the 4 consumer groups of step 1 | 43 models |
 | Governance | layer and owner (`meta`), PII tags + a test | 3 PII models, 17 PII columns, 0 in the marts |
 
 ## What writing it down revealed
