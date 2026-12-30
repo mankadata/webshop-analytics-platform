@@ -7,74 +7,21 @@
 Business-ready tables for the four teams, built as physical tables in the `marts` schema.
 Every metric is defined once, so finance, marketing, operations and CRM get the same answer.
 
-## The galaxy schema
+## Dimensional modelling in brief
 
-The marts form a galaxy schema: six fact tables (light blue), one for each business process
-and grain, built on one set of conformed dimensions (green). The grey frames group the two
-kinds of table.
+The marts follow Kimball's dimensional modelling. Before the model of this project, this
+section explains the main ideas it is built on.
 
-```mermaid
-flowchart LR
-    subgraph FACTS["Facts · one per business process and grain"]
-        direction TB
-        F1[fct_orders]
-        F2[fct_order_items]
-        F3[fct_stock_daily]
-        F4[fct_monthly_revenue]
-        F5[fct_marketing_channel_monthly]
-        F6[fct_customer_cohorts]
-    end
-    subgraph CONF["Conformed dimensions · core, built once"]
-        direction TB
-        D1([dim_date])
-        D2([dim_month])
-        D3([dim_customers])
-        D4([dim_products])
-        D5([dim_suppliers])
-        D6([dim_channels])
-    end
-        D7([dim_customer_segments · CRM])
-    F1 --- D1
-    F1 --- D3
-    F1 --- D6
-    F1 --- D7
-    F2 --- D1
-    F2 --- D3
-    F2 --- D4
-    F2 --- D6
-    F2 --- D7
-    F3 --- D1
-    F3 --- D4
-    F3 --- D5
-    F4 --- D2
-    F4 --- D6
-    F5 --- D2
-    F5 --- D6
-    F6 --- D2
-    classDef fact fill:#dbeafe,stroke:#3b6fb6,color:#1b2430
-    classDef dim fill:#dcf2e3,stroke:#2f7d4a,color:#1b2430
-    class F1,F2,F3,F4,F5,F6 fact
-    class D1,D2,D3,D4,D5,D6,D7 dim
-    style FACTS fill:#f1f1f1,stroke:#b5b5b5
-    style CONF fill:#f1f1f1,stroke:#b5b5b5
-```
+### Facts, dimensions and grain
 
-The idea that holds the whole model together is the **conformed dimension**. Kimball defines
-it like this:
+> **Why is orders a fact and customers a dimension?** A fact is something that *happened*:
+> an event with numbers you can add up (revenue, cost, units), many rows, never changed later.
+> A dimension is the *context* (who, what, when, from whom) with attributes you filter and
+> group by. Quick test: "Can I sum it?" -> fact. "Do I filter by it?" -> dimension.
 
-> "Conformed dimensions are common, standardized, master dimensions that are managed once in
-> the extract, transformation, and load (ETL) system and then reused by multiple fact tables.
-> Conformed dimensions deliver consistent descriptive attributes across dimensional models.
-> They support the ability to drill across and integrate data from multiple business
-> processes."
->
-> ([Kimball Group: The bus architecture](https://www.kimballgroup.com/?p=19451))
-
-In practice this means that `dim_date`, `dim_customers` or `dim_products` exist only once, in
-the `core` folder, and every fact that needs them joins to the same table. March 2026 is the
-same month for finance, marketing and operations, and a customer is the same customer in a CRM
-report and in a finance report. `dim_customer_segments` is the only dimension outside the
-core: it belongs to the CRM team and adds the RFM segment to every customer.
+> **Grain first.** Every mart states its grain in its first line: "one row per order",
+> "one row per product and day". Mixing grains in one table is the most common cause of
+> double-counted revenue.
 
 Dimensional models come in three common shapes. The names describe what the model looks like
 on a diagram, and each shape solves a different problem.
@@ -129,14 +76,32 @@ their conformed dimensions:
 > ([Teradata: What is a star schema?](https://www.teradata.com/insights/data-architecture/what-is-a-star-schema))
 
 So a galaxy is not a replacement for the star. It is what a dimensional model looks like when
-it covers more than one business process. dbt Labs does not use the word galaxy, but it
-describes the same idea under its Kimball name, the conformed dimension:
+it covers more than one business process. dbt Labs does not use the word galaxy, but its guides
+on dimensional modelling build on the same Kimball idea, the conformed dimension (see Learn
+more).
 
-> "I like to work with conformed dimensions, meaning dimension tables that are reused across
-> all fact tables and departments. What's the advantage of a conformed dimensional model? It
-> helps answer questions that cross disciplines."
+### Conformed dimensions
+
+The idea that holds a galaxy together is the conformed dimension: a dimension that is built
+once and used by every fact that needs it. Kimball defines it like this:
+
+> "Conformed dimensions are common, standardized, master dimensions that are managed once in
+> the extract, transformation, and load (ETL) system and then reused by multiple fact tables.
+> Conformed dimensions deliver consistent descriptive attributes across dimensional models.
+> They support the ability to drill across and integrate data from multiple business
+> processes."
 >
-> ([dbt Labs blog: How I set up my conformed dimensional models](https://www.getdbt.com/blog/conformed-dimensional-models))
+> ([Kimball Group: The bus architecture](https://www.kimballgroup.com/?p=19451))
+
+In this project this means that `dim_date`, `dim_customers` or `dim_products` exist only once, in
+the `core` folder, and every fact that needs them joins to the same table. March 2026 is the
+same month for finance, marketing and operations, and a customer is the same customer in a CRM
+report and in a finance report.
+
+> **Why one set of conformed dimensions and not one star per team?** If marketing and finance
+> had their own customer table, the same customer could look different in their reports, and
+> the company would be back to "three answers to one question". The conformed dimensions live
+> in the `core` folder; team folders only aggregate on top of them (Kimball's bus architecture).
 
 ### Star, snowflake and galaxy compared
 
@@ -149,7 +114,60 @@ describes the same idea under its Kimball name, the conformed dimension:
 | Weakness | some repeated values in dimensions | harder to read, slower to query | more tables to design and keep consistent |
 | In this project | every fact is a clean star | none (the one branch was removed, see below) | the whole model |
 
-## One star per business process
+## The model in this project
+
+The marts form a galaxy schema: six fact tables (light blue), one for each business process
+and grain, built on one set of conformed dimensions (green). The grey frames group the two
+kinds of table. `dim_customer_segments` is the only dimension outside the core: it belongs to
+the CRM team and adds the RFM segment to every customer.
+
+```mermaid
+flowchart LR
+    subgraph FACTS["Facts · one per business process and grain"]
+        direction TB
+        F1[fct_orders]
+        F2[fct_order_items]
+        F3[fct_stock_daily]
+        F4[fct_monthly_revenue]
+        F5[fct_marketing_channel_monthly]
+        F6[fct_customer_cohorts]
+    end
+    subgraph CONF["Conformed dimensions · core, built once"]
+        direction TB
+        D1([dim_date])
+        D2([dim_month])
+        D3([dim_customers])
+        D4([dim_products])
+        D5([dim_suppliers])
+        D6([dim_channels])
+    end
+        D7([dim_customer_segments · CRM])
+    F1 --- D1
+    F1 --- D3
+    F1 --- D6
+    F1 --- D7
+    F2 --- D1
+    F2 --- D3
+    F2 --- D4
+    F2 --- D6
+    F2 --- D7
+    F3 --- D1
+    F3 --- D4
+    F3 --- D5
+    F4 --- D2
+    F4 --- D6
+    F5 --- D2
+    F5 --- D6
+    F6 --- D2
+    classDef fact fill:#dbeafe,stroke:#3b6fb6,color:#1b2430
+    classDef dim fill:#dcf2e3,stroke:#2f7d4a,color:#1b2430
+    class F1,F2,F3,F4,F5,F6 fact
+    class D1,D2,D3,D4,D5,D6,D7 dim
+    style FACTS fill:#f1f1f1,stroke:#b5b5b5
+    style CONF fill:#f1f1f1,stroke:#b5b5b5
+```
+
+### One star per business process
 
 The webshop has several business processes, and each one has its own grain: an order, an
 order line, a product on a day, a month, a channel in a month, a customer cohort. Putting all
@@ -209,14 +227,13 @@ flowchart TB
     style RET fill:#f1f1f1,stroke:#b5b5b5
 ```
 
-### From snowflake to star
-
-The first version of the model had one snowflaked branch. The stock fact reached the supplier
-only through the product: `fct_stock_daily` joined `dim_products`, and `dim_products` joined
-`dim_suppliers` (yellow below). A dimension joining another dimension is a snowflake.
+When I drew the finished tables as a diagram, I noticed a mistake in my first version of the
+model. The stock fact reached the supplier only through the product: `fct_stock_daily` joined
+`dim_products`, and `dim_products` joined `dim_suppliers`. A dimension joining another
+dimension is a snowflake (yellow below), so the inventory star was not a clean star.
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph BEFORE["Before · snowflake branch"]
         direction LR
         b_stock[fct_stock_daily] --- b_prod([dim_products]) --- b_supp([dim_suppliers])
@@ -236,13 +253,20 @@ flowchart LR
     style AFTER fill:#f1f1f1,stroke:#b5b5b5
 ```
 
-Now the stock fact carries the `supplier_code` itself, so `dim_suppliers` joins the fact
-directly, and the inventory star is clean. This matters most in Power BI: there, a chain from
-fact to dimension to dimension makes filters harder to follow, and a supplier slicer would
-reach the stock only through the product table. With a direct key, the relationship is one
-step, and a test (`relationships` to `dim_suppliers`) checks that every key exists. The
-product table still shows the supplier as a plain attribute, for anyone who only looks at
-products.
+I corrected it: the stock fact now carries the `supplier_code` itself, so `dim_suppliers`
+joins the fact directly, and a test (`relationships` to `dim_suppliers`) checks that every
+key exists. The product table still shows the supplier as a plain attribute, for anyone who
+only looks at products.
+
+The star is the better choice here because the marts are read by Power BI. In a snowflake, a
+filter has to travel from one dimension through another before it reaches the fact, so a
+supplier slicer would filter the stock only through the product table. This makes the
+relationships harder to follow and the measures harder to check. In a star, every dimension
+is one step away from the fact, so every filter works the same, simple way.
+
+This is a learning project, and I think it is fine to make mistakes in it and learn from
+them. So the model contains later changes and experiments, and it is not perfect, but every
+change is documented, together with the reason behind it.
 
 ### Monthly facts and the month dimension
 
@@ -276,7 +300,7 @@ and it is a conformed dimension too. The three monthly facts join to it on
 `first_day_of_month`, and the relationship also works in Power BI. A test checks that every
 month in `dim_date` exists in `dim_month`, so the two calendars can never drift apart.
 
-## The finished tables
+### The finished tables
 
 The diagram shows every mart with its keys and its most important columns. **PK** is the
 primary key (the column or columns that identify one row), **FK** is a foreign key (a column
@@ -418,42 +442,14 @@ A few things the diagram makes visible:
   joins the order facts on `customer_key`. `fct_customer_cohorts` is already aggregated to
   cohort month and months since the first order, so it holds counts and rates, not customers.
 
-## From the warehouse to Power BI
-
-The marts are where two platforms meet. dbt builds the tables in the warehouse, and Power BI
-reads them into its own semantic model, where it defines the relationships between the tables
-and calculates the measures. A good mart has to work on both sides of this border, and the
-two sides do not give exactly the same advice.
-
-dbt Labs' own guide for marts recommends wide tables for projects without its Semantic Layer:
-
-> "In a project without the Semantic Layer we recommend you denormalize heavily, per the best
-> practices below."
->
-> ([dbt docs: How we structure our dbt projects, Marts](https://docs.getdbt.com/best-practices/how-we-structure/4-marts))
-
-A wide table is easy to query with SQL: everything is in one place, and no joins are needed.
-Power BI works differently. Its engine is built around dimensions for filtering and grouping
-and facts for the numbers, and Microsoft recommends the star schema for it:
-
-> "As a data model for Power BI the star schema is highly recommended. A star schema is a
-> mature modeling approach widely adopted by relational data warehouses."
->
-> ([Microsoft Learn: Build the data model for Power BI](https://learn.microsoft.com/en-us/training/modules/build-power-bi-report/2-build-data-model))
-
-The difference is easy to see in a report. With conformed dimensions, one slicer on
-`dim_date` or `dim_products` filters every fact on the page at the same time. With separate
-wide tables, each table needs its own date column and its own slicer, and the numbers on one
-page can easily disagree. DAX measures are also simpler when they always aggregate a fact and
-filter through a dimension.
-
-So the project follows both pieces of advice where each one fits. The core of the marts is a
-galaxy of clean stars with six conformed dimensions, because the main consumers are Power BI
-reports. The monthly facts are ready-made, wider summaries that are also easy to query with
-SQL. As a Power BI developer, I know what the semantic model on the other side needs, so I
-design the marts for it instead of leaving the remodelling to every report.
-
 ## Enterprise bus matrix
+
+The galaxy diagram and the bus matrix describe the same model in two ways. The diagram is the
+picture: which tables exist and how they are joined. The bus matrix is Kimball's planning
+table: the business processes in the rows, the conformed dimensions in the columns, and a tick
+where a process uses a dimension. Kimball designs a warehouse with the bus matrix first, and the
+result of that design is a galaxy. So the matrix is not a second model, it is the plan of the
+galaxy above, written as a table.
 
 A tick means that the fact table holds the key of that dimension and a dbt test checks the
 relationship.
@@ -505,19 +501,40 @@ So in this project the matrix has three roles:
   returns or customer service, becomes a new row that reuses the conformed dimensions that
   already exist, without rebuilding them.
 
-> **Why one set of conformed dimensions and not one star per team?** If marketing and finance
-> had their own customer table, the same customer could look different in their reports, and
-> the company would be back to "three answers to one question". The conformed dimensions live
-> in the `core` folder; team folders only aggregate on top of them (Kimball's bus architecture).
+## From the warehouse to Power BI
 
-> **Why is orders a fact and customers a dimension?** A fact is something that *happened*:
-> an event with numbers you can add up (revenue, cost, units), many rows, never changed later.
-> A dimension is the *context* (who, what, when, from whom) with attributes you filter and
-> group by. Quick test: "Can I sum it?" -> fact. "Do I filter by it?" -> dimension.
+The marts are where two platforms meet. dbt builds the tables in the warehouse, and Power BI
+reads them into its own semantic model, where it defines the relationships between the tables
+and calculates the measures. A good mart has to work on both sides of this border, and the
+two sides do not give exactly the same advice.
 
-> **Grain first.** Every mart states its grain in its first line: "one row per order",
-> "one row per product and day". Mixing grains in one table is the most common cause of
-> double-counted revenue.
+dbt Labs' own guide for marts recommends wide tables for projects without its Semantic Layer:
+
+> "In a project without the Semantic Layer we recommend you denormalize heavily, per the best
+> practices below."
+>
+> ([dbt docs: How we structure our dbt projects, Marts](https://docs.getdbt.com/best-practices/how-we-structure/4-marts))
+
+A wide table is easy to query with SQL: everything is in one place, and no joins are needed.
+Power BI works differently. Its engine is built around dimensions for filtering and grouping
+and facts for the numbers, and Microsoft recommends the star schema for it:
+
+> "As a data model for Power BI the star schema is highly recommended. A star schema is a
+> mature modeling approach widely adopted by relational data warehouses."
+>
+> ([Microsoft Learn: Build the data model for Power BI](https://learn.microsoft.com/en-us/training/modules/build-power-bi-report/2-build-data-model))
+
+The difference is easy to see in a report. With conformed dimensions, one slicer on
+`dim_date` or `dim_products` filters every fact on the page at the same time. With separate
+wide tables, each table needs its own date column and its own slicer, and the numbers on one
+page can easily disagree. DAX measures are also simpler when they always aggregate a fact and
+filter through a dimension.
+
+So the project follows both pieces of advice where each one fits. The core of the marts is a
+galaxy of clean stars with six conformed dimensions, because the main consumers are Power BI
+reports. The monthly facts are ready-made, wider summaries that are also easy to query with
+SQL. As a Power BI developer, I know what the semantic model on the other side needs, so I
+design the marts for it instead of leaving the remodelling to every report.
 
 ## Definitions that matter
 
@@ -553,6 +570,7 @@ is stable. A test now guards it (step 9).
 - [dbt docs: How we structure our dbt projects, Marts](https://docs.getdbt.com/best-practices/how-we-structure/4-marts)
 - [dbt blog: Building a Kimball dimensional model with dbt](https://docs.getdbt.com/blog/kimball-dimensional-model)
 - [dbt Labs blog: How I set up my conformed dimensional models](https://www.getdbt.com/blog/conformed-dimensional-models)
+- [dbt Labs: A complete guide to dimensional modeling with dbt](https://www.getdbt.com/blog/guide-to-dimensional-modeling)
 - [Kimball Group: Enterprise data warehouse bus matrix](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/enterprise-data-warehouse-bus-matrix/)
 - [Kimball Group: The bus architecture and conformed dimensions](https://www.kimballgroup.com/?p=19451)
 - [Kimball Group: Shrunken rollup dimensions](https://www.kimballgroup.com/?p=19270)
