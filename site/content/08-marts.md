@@ -14,10 +14,94 @@ section explains the main ideas it is built on.
 
 ### Facts, dimensions and grain
 
-> **Why is orders a fact and customers a dimension?** A fact is something that *happened*:
-> an event with numbers you can add up (revenue, cost, units), many rows, never changed later.
-> A dimension is the *context* (who, what, when, from whom) with attributes you filter and
-> group by. Quick test: "Can I sum it?" -> fact. "Do I filter by it?" -> dimension.
+Kimball divides the world of a business into two kinds of data, measurements and their
+context:
+
+> "Dimensional modeling begins by dividing the world into measurements and context.
+> Measurements are usually numeric and taken repeatedly. Numeric measurements are facts."
+>
+> ([Kimball Group: Fact tables and dimension tables](https://www.kimballgroup.com/2003/01/fact-tables-and-dimension-tables/))
+
+> "Dimensional models focus on process measurement events, dividing data into either
+> measurements or the "who, what, where, when, why, and how" descriptive context."
+>
+> ([Kimball Group: Star schemas and OLAP cubes](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/data-warehouse-architecture/star-schema/))
+
+> **Why is orders a fact and customers a dimension?** A fact is a measurement of something
+> that *happened* in a business process: an order, a payment, a stock movement. It has
+> numbers, usually many rows, and each row describes one event. A dimension is the *context*
+> of that event (who, what, where, when, how), with descriptive attributes you filter and
+> group by. Quick test: "Is it a measurement?" -> fact. "Do I filter or group by it?" ->
+> dimension.
+
+The quick test is a good start, but two popular shortcuts are only partly true: "a fact never
+changes later" and "if I can sum it, it is a fact". Kimball's own vocabulary shows why, with
+two sets of three categories.
+
+#### Three types of fact table
+
+Kimball found that every fact table belongs to one of three types:
+
+> "All fact tables are either transactional, periodic snapshots, or accumulating snapshots."
+>
+> ([The Kimball Group Reader, chapter 8: Fact table core concepts](https://oreilly.com/library/view/the-kimball-group/9781119216315/c08.xhtml))
+
+| Type | One row is | Does the row change later? | In this project |
+|---|---|---|---|
+| Transaction | one event, such as a payment or a stock movement | no, it is written once | `fct_order_items` has this grain (one row per order line). The returned quantity is filled in later, when a return arrives. |
+| Periodic snapshot | the state of something at regular intervals, such as the stock every day | no, a new period gets new rows | `fct_stock_daily` (stock per product and day), and the monthly summaries `fct_monthly_revenue`, `fct_marketing_channel_monthly` and `fct_customer_cohorts` |
+| Accumulating snapshot | one process from start to end, such as an order or a loan application | yes, it is updated at every step | `fct_orders` works in a similar way: one row per order with its latest status, so the row changes when the order is shipped, delivered or returned |
+
+So "a fact never changes later" is only true for transaction facts. An accumulating snapshot
+is updated on purpose:
+
+> "Type of fact table with multiple dates representing the major milestones of a relatively
+> short-lived process or pipeline. The fact table is revisited and updated as activity occurs."
+>
+> ([The Data Warehouse Toolkit, glossary](https://www.oreilly.com/library/view/the-data-warehouse/9780471200246/go01.html))
+
+`fct_orders` is a simple version of this: it keeps the latest status, but not yet a separate
+date for every milestone (paid, shipped, delivered). Adding those dates would make it a full
+accumulating snapshot.
+
+#### Three kinds of additivity
+
+> "The numeric measures in a fact table fall into three categories. The most flexible and
+> useful facts are fully additive; additive measures can be summed across any of the
+> dimensions associated with the fact table. Semi-additive measures can be summed across some
+> dimensions, but not all; balance amounts are common semi-additive facts because they are
+> additive across all dimensions except time. Finally, some measures are completely
+> non-additive, such as ratios."
+>
+> ([Kimball Group: Additive, semi-additive, and non-additive facts](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/additive-semi-additive-non-additive-fact/))
+
+| Kind | Can be summed | In this project |
+|---|---|---|
+| Additive | across every dimension | `net_revenue_eur`, `quantity`, `units_sold`, `spend_eur`, `order_count` |
+| Semi-additive | across some dimensions, but not across time | `stock_on_hand` in `fct_stock_daily`: the stock of all products today can be added up, but 10 units on Monday and 10 units on Tuesday are not 20 units. Across time it needs the last value or an average. |
+| Non-additive | not at all | `retention_rate`, `roas`, `cac_eur`, `conversion_rate`, `avg_order_value_eur`, and `unique_customers` in `fct_monthly_revenue`, because the same customer can buy in two months and would be counted twice |
+
+The non-additive measures are why the marts always store the parts next to the result:
+`spend_eur` and `new_customers` next to `cac_eur`, `cohort_customers` and `active_customers`
+next to `retention_rate`, `sessions` and `sessions_with_purchase` next to `conversion_rate`.
+This is Kimball's own advice:
+
+> "A good approach for non-additive facts is, where possible, to store the fully additive
+> components of the non-additive measure and sum these components into the final answer set
+> before calculating the final non-additive fact."
+>
+> ([Kimball Group: Dimensional modeling techniques](https://www.kimballgroup.com/?p=19197))
+
+So a CAC for a whole year is total spend divided by total new customers, never the average
+of twelve monthly CACs.
+
+In Power BI, the same categories decide how a measure is written. A semi-additive measure such
+as `stock_on_hand` needs a DAX function that picks one value in time, for example
+`LASTNONBLANK` or `CLOSINGBALANCEMONTH`, instead of a simple `SUM` over the days. A
+non-additive measure such as CAC or ROAS is calculated from its parts with `DIVIDE`
+(total spend divided by total new customers), instead of averaging the monthly values with
+`AVERAGE`. Microsoft's guidance for fact tables uses the same three types:
+[Dimensional modeling in Microsoft Fabric Warehouse: Fact tables](https://learn.microsoft.com/en-us/fabric/data-warehouse/dimensional-modeling-fact-tables).
 
 > **Grain first.** Every mart states its grain in its first line: "one row per order",
 > "one row per product and day". Mixing grains in one table is the most common cause of
@@ -571,6 +655,12 @@ is stable. A test now guards it (step 9).
 - [dbt blog: Building a Kimball dimensional model with dbt](https://docs.getdbt.com/blog/kimball-dimensional-model)
 - [dbt Labs blog: How I set up my conformed dimensional models](https://www.getdbt.com/blog/conformed-dimensional-models)
 - [dbt Labs: A complete guide to dimensional modeling with dbt](https://www.getdbt.com/blog/guide-to-dimensional-modeling)
+- [Kimball Group: Fact tables and dimension tables](https://www.kimballgroup.com/2003/01/fact-tables-and-dimension-tables/)
+- [Kimball Group: Star schemas and OLAP cubes](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/data-warehouse-architecture/star-schema/)
+- [Kimball Group: Additive, semi-additive, and non-additive facts](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/additive-semi-additive-non-additive-fact/)
+- [Kimball Group: Dimensional modeling techniques (all fact table types)](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling/)
+- [Microsoft Learn: Dimensional modeling in Fabric Warehouse, fact tables](https://learn.microsoft.com/en-us/fabric/data-warehouse/dimensional-modeling-fact-tables)
+- Ralph Kimball, Margy Ross: *The Data Warehouse Toolkit* (3rd edition), chapter 1: Fact tables for measurements, Dimension tables for descriptive context
 - [Kimball Group: Enterprise data warehouse bus matrix](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/enterprise-data-warehouse-bus-matrix/)
 - [Kimball Group: The bus architecture and conformed dimensions](https://www.kimballgroup.com/?p=19451)
 - [Kimball Group: Shrunken rollup dimensions](https://www.kimballgroup.com/?p=19270)
