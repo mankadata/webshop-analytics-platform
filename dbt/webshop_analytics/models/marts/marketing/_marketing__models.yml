@@ -13,7 +13,13 @@ models:
           column_name: "month || '|' || channel"
     columns:
       - name: month
-        description: First day of the month.
+        description: First day of the month; joins to dim_month.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_month')
+                field: first_day_of_month
       - name: channel
         description: '{{ doc("col_marketing_channel") }}'
         data_tests:

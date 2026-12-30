@@ -14,12 +14,22 @@ models:
           column_name: "month || '|' || shipping_country || '|' || marketing_channel"
     columns:
       - name: month
-        description: First day of the month.
-        data_tests: [not_null]
+        description: First day of the month; joins to dim_month.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_month')
+                field: first_day_of_month
       - name: shipping_country
         description: '{{ doc("col_shipping_country") }}'
       - name: marketing_channel
         description: '{{ doc("col_marketing_channel") }}'
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_channels')
+                field: channel
       - name: order_count
         description: Number of invoiced orders.
       - name: unique_customers

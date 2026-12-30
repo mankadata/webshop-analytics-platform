@@ -34,7 +34,42 @@ models:
       - name: is_weekend
         description: True on Saturday and Sunday.
       - name: first_day_of_month
-        description: First day of the month; joins to the monthly marts.
+        description: First day of the month; joins to dim_month.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_month')
+                field: first_day_of_month
+
+  - name: dim_month
+    description: >
+      Month dimension. Grain: one row per calendar month. A shrunken rollup of dim_date
+      (Kimball): it is built from dim_date, so its values are identical to the daily
+      calendar and it is a conformed dimension too. The monthly marts join here.
+    columns:
+      - name: first_day_of_month
+        description: First day of the month (key).
+        data_tests: [unique, not_null]
+      - name: year
+        description: Calendar year.
+      - name: quarter
+        description: Quarter, 1-4.
+      - name: month
+        description: Month number, 1-12.
+      - name: year_month
+        description: Month as text, e.g. '2026-03'.
+      - name: month_name
+        description: Month name, e.g. March.
+      - name: last_day_of_month
+        description: Last day of the month.
+      - name: days_in_month
+        description: Number of days in the month.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [28, 29, 30, 31]
+                quote: false
 
   - name: dim_products
     description: >

@@ -21,17 +21,22 @@ days as (
     where date_day between (select min(movement_date) from movements) and current_date
 ),
 
--- a product's history starts with its first stock movement
+-- a product's history starts with its first stock movement;
+-- the supplier is carried onto the fact, so dim_suppliers joins the fact directly (star, not snowflake)
 products as (
-    select dim_products.product_id, min(movements.movement_date) as first_movement_date
+    select
+        dim_products.product_id,
+        dim_products.supplier_code,
+        min(movements.movement_date)                                as first_movement_date
     from {{ ref('dim_products') }} as dim_products
     join movements on movements.product_id = dim_products.product_id
-    group by 1
+    group by 1, 2
 ),
 
 product_days as (
     select
         products.product_id,
+        products.supplier_code,
         days.date_day,
         coalesce(movements.stock_change, 0)                         as stock_change,
         coalesce(movements.units_sold, 0)                           as units_sold,
@@ -46,6 +51,7 @@ product_days as (
 
 select
     product_id,
+    supplier_code,
     date_day,
     stock_change,
     units_sold,

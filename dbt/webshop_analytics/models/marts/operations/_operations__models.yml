@@ -20,8 +20,20 @@ models:
               arguments:
                 to: ref('dim_products')
                 field: product_id
+      - name: supplier_code
+        description: Supplier of the product; joins to dim_suppliers directly, so the stock fact is a clean star.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_suppliers')
+                field: supplier_code
       - name: date_day
         description: Calendar day; joins to dim_date.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
       - name: stock_change
         description: Net change of the stock on the day (all movement types).
       - name: units_sold

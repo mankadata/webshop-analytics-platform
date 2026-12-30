@@ -52,7 +52,13 @@ models:
           column_name: "cohort_month || '|' || months_since_first_order"
     columns:
       - name: cohort_month
-        description: Month of the first invoiced order.
+        description: Month of the first invoiced order (first day of the month); joins to dim_month.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_month')
+                field: first_day_of_month
       - name: months_since_first_order
         description: Months after the cohort month (0 = the cohort month itself).
       - name: cohort_customers
