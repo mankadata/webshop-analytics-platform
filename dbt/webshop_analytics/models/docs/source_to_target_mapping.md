@@ -8,7 +8,7 @@ Read a row from left to right: **raw source -> staging -> intermediate -> mart**
 - **Intermediate** cleans, deduplicates and applies the business rules (`int_` models).
 - **Marts** hold the dimensional model (`dim_` / `fct_` models).
 - The ERP uses Hungarian column names; the original name is kept in the staging descriptions.
-- Column-level lineage for every column is in the dbt docs (search for a column name).
+- Every column is described and searchable in the dbt docs; this mapping adds the column-level path for the most important columns.
 
 ## Orders -> `fct_orders`
 
