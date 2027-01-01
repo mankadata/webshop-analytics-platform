@@ -4,22 +4,23 @@
 
 ## Goal
 
-Make the warehouse understandable without reading the SQL: every column described, every
-business rule written once, every mart column traceable to its source, and personal data
-visibly kept out of the marts. The consumers and the KPI definitions were agreed in step 1;
-this step documents what was built on top of them.
+Make the warehouse understandable without reading the SQL. This means that every column is described, 
+every business rule is written once, every mart column can be traced back to its source, 
+and personal data is visibly kept out of the marts. 
+The consumers, the KPI definitions and the report inventory were agreed in step 1. 
+This step documents what was built on top of them.
 
 ## Why document a warehouse
-
-A warehouse without documentation still works, but only for the person who built it.
-Everybody else has to guess what a column means, or ask, and the answers live in chat
-messages and in people's heads. When that person is on holiday or leaves the company, the
-knowledge leaves too. For dbt Labs, the purpose of documentation is to help the people
+A warehouse without documentation still works, but only the person who built it understands how. 
+I don't want to generalise, but in my work so far I have more often seen the documentation missing than done. 
+Everybody else has to guess what a column means or ask, and the answers live in Teams meetings and in people's heads. 
+When that person is on holiday or leaves the company, the knowledge leaves too. The people who stay keep guessing, and keep asking the same question: where is the documentation? 
+For dbt Labs, the purpose of documentation is to help the people
 downstream
 [find and understand the data](https://docs.getdbt.com/docs/build/documentation) that is
 built for them.
 
-Good documentation pays off in two ways. It makes the data self-service: people can answer
+I belive, good documentation pays off in two ways. It makes the data self-service: people can answer
 their own questions about a table without asking the person who built it. And it makes
 onboarding faster: a new colleague can read how the warehouse works instead of learning it
 from a dozen conversations.
@@ -36,18 +37,23 @@ stays accurate.
 **[Browse the dbt docs](dbt-docs/)**: lineage graph, searchable data dictionary and the
 business rules, rebuilt by GitHub Actions (GitHub's built-in automation) on every change.
 
-Most of this documentation is not a separate document. It lives inside the code, in the
-files dbt already needs, and dbt turns it into the website. This is why there is no single
-"data dictionary" file on GitHub: the dictionary is the sum of the descriptions next to every
-model, and the lineage is calculated from the SQL itself.
+The website itself is a ready-made template from dbt. The command `dbt docs generate` fills it with my models, 
+descriptions and lineage and saves it as one HTML file, which GitHub Actions publishes here on GitHub Pages. 
+Nothing runs on dbt's own servers.
 
-| What | Where you read it | Where it lives on GitHub | Size |
-|---|---|---|---|
-| Data dictionary | [dbt docs](dbt-docs/), and as comments in the database | the `description` lines in the YAML file next to each layer, e.g. [`_core__models.yml`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/marts/core/_core__models.yml) for the marts and [`_sources.yml`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/staging/_sources.yml) for the raw tables; shared texts in [`_columns.md`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/docs/_columns.md) | 547 of 547 model columns, 136 of 136 raw columns |
-| Business rules | dbt docs, in the model descriptions | [`business_rules.md`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/docs/business_rules.md) | 11 rules |
-| Source-to-target mapping | GitHub | [`source_to_target_mapping.md`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/docs/source_to_target_mapping.md) | 5 entities, raw column to mart column |
-| Data lineage | dbt docs lineage graph, and the picture below | no file: dbt calculates it from every `ref()` and `source()` in the [models](https://github.com/mankadata/webshop-analytics-platform/tree/main/dbt/webshop_analytics/models); the consumers are in [`exposures.yml`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/exposures.yml) | 43 models, 14 sources, 4 consumer groups |
-| Governance | dbt docs, in the `meta` and `tags` of every model | owners and layers in [`dbt_project.yml`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/dbt_project.yml), PII (personally identifiable information) tags in the YAML files, the rule in [`assert_no_pii_in_marts.sql`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/tests/assert_no_pii_in_marts.sql) | 3 PII models, 17 PII columns, 0 in the marts |
+The project runs on dbt Core (v1), so this site is the classic dbt Docs, which dbt now
+marks as legacy. The newer dbt Docs v2 and the paid dbt Catalog read the same YAML
+descriptions and add more features on top, so the documentation written here would carry
+over to them unchanged. What matters is the documentation itself, and I hope it shows what I learned as clearly as a newer tool would.
+
+
+| What | Where you read it | Where it lives on GitHub |
+|---|---|---|
+| Data dictionary | [dbt docs](dbt-docs/), and as comments in the database | the `description` lines in the YAML file next to each layer, e.g. [`_core__models.yml`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/marts/core/_core__models.yml) for the marts and [`_sources.yml`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/staging/_sources.yml) for the raw tables; shared texts in [`_columns.md`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/docs/_columns.md) | 
+| Business rules | dbt docs, in the model descriptions | [`business_rules.md`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/docs/business_rules.md) |
+| Source-to-target mapping | GitHub | [`source_to_target_mapping.md`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/docs/source_to_target_mapping.md) | 
+| Data lineage | dbt docs lineage graph, and the picture below | no file: dbt calculates it from every `ref()` and `source()` in the [models](https://github.com/mankadata/webshop-analytics-platform/tree/main/dbt/webshop_analytics/models); the consumers are in [`exposures.yml`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/exposures.yml) |
+| Governance | dbt docs, in the `meta` and `tags` of every model | owners and layers in [`dbt_project.yml`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/dbt_project.yml), PII (personally identifiable information) tags in the YAML files, the rule in [`assert_no_pii_in_marts.sql`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/tests/assert_no_pii_in_marts.sql) |
 
 The report inventory and the KPI catalogue belong to step 1: the consumer groups are in
 [`exposures.yml`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/exposures.yml), the KPIs in
@@ -58,6 +64,11 @@ The report inventory and the KPI catalogue belong to step 1: the consumer groups
 A data dictionary describes every table and every column: what it contains, in which unit,
 and what one row means. In this project it is not a separate document. Every model and every
 column has a `description` in its YAML file, and dbt turns these into a searchable website.
+So the dictionary is written in one place and read in another. For example, the description
+of `paid_gross_eur` is written on GitHub in
+[`_core__models.yml`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/marts/core/_core__models.yml),
+under `fct_orders`, and in the [dbt docs](dbt-docs/) it appears in the column list of
+`fct_orders`, where the search box finds it by name.
 
 A description is only useful if it says more than the name. `order_id: the order id` helps
 nobody. So every level answers its own questions:
