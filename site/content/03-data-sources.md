@@ -34,13 +34,16 @@ tests can prove that the cleaning really works.
 | Web analytics | Marketing | gzipped JSON lines, ISO-8601 UTC | page views, product views, cart, checkout, purchase |
 | ECB | Finance | CSV, business days only | EUR exchange rates for HUF and USD |
 
-Every system speaks a different language, and this is normal in a real company. The shop
+Every system speaks a different language, and this is normal in a real company. CSV is a plain
+text table with one row per line and the values separated by a comma or a semicolon; JSON is a
+text format for nested, structured data. The shop
 writes local time without saying which time zone it is in. The payment provider sends
-timestamps as epoch seconds (the number of seconds since 1 January 1970) and amounts in cents.
-The ERP is a Hungarian system: its files use semicolons, Hungarian column names, a decimal
+webhooks (messages it sends automatically whenever a payment happens), with timestamps as epoch seconds (the number of seconds since 1 January 1970) and amounts in cents.
+The ERP (the company's system for finance, purchasing and stock) is a Hungarian system: its files use semicolons, Hungarian column names, a decimal
 comma and the old Windows-1250 character encoding, so letters like ő and ű are only readable
 if the file is opened with the right encoding. The ad platforms report in two currencies, and
-the web analytics tool sends one JSON object per line, compressed.
+the web analytics tool sends one JSON object per line, compressed, with times in UTC (the
+world reference time, without daylight saving).
 
 The table also shows the grain of each source, which means what one row represents. This is
 the first question to ask about any table. The shop's order export, for example, does not have
@@ -76,19 +79,11 @@ raw_ecb         fx_rates
 ### Why load first and transform later
 
 This order is called ELT: extract, load, transform. The data is copied into the warehouse
-as it is, and all the cleaning happens there afterwards, in dbt.
+as it is, and all the cleaning happens there afterwards, in dbt
+([dbt docs: What is ELT?](https://docs.getdbt.com/terms/elt)).
 
-> "Extract, Load, Transform (ELT) is the process of first extracting data from different data
-> sources, then loading it into a target data warehouse, and finally transforming it."
->
-> ([dbt docs: What is ELT?](https://docs.getdbt.com/terms/elt))
-
-The older approach, ETL, cleaned the data before loading it, so the warehouse only ever saw
-the finished result:
-
-> "The ETL workflow implies that your raw data does not live in your data warehouse."
->
-> ([dbt docs: What is ETL?](https://docs.getdbt.com/terms/etl))
+The older approach, [ETL](https://docs.getdbt.com/terms/etl), cleaned the data before loading
+it, so the raw data never lived in the warehouse, only the finished result.
 
 With ELT, the original data is always there. If a cleaning rule turns out to be wrong, I fix
 the rule and rebuild, and I do not need to ask the source system for the data again. Every
@@ -123,13 +118,9 @@ and dbt can check whether the data is fresh (see below).
 running it once. Before loading a day, the loader deletes the rows of that day's batch, and
 both steps happen in one transaction, so either everything succeeds or nothing changes.
 Pipelines often have to be re-run, after a network error or when a scheduler retries a task,
-and without this rule each retry would create duplicates. dbt Labs describes the same goal for
-dbt models:
-
-> "A dbt model is idempotent if it produces the same results whether you run it once or a
-> hundred times."
->
-> ([dbt docs: Idempotence in dbt](https://docs.getdbt.com/best-practices/idempotence))
+and without this rule each retry would create duplicates. dbt Labs sets the same goal for
+[dbt models](https://docs.getdbt.com/best-practices/idempotence): the same result whether a
+model runs once or a hundred times.
 
 **Schema drift is handled.** Source systems change without warning. In March 2026 the shop
 export renamed the `phone` column to `phone_number`. A strict loader would fail at this
@@ -175,12 +166,8 @@ attention, so it is on the list too. Step 10 shows how it is tagged and kept out
 ## Declaring the sources in dbt
 
 dbt does not create the raw tables, the loader does. So dbt has to be told that they exist,
-and this is what sources are for:
-
-> "Sources make it possible to name and describe the data loaded into your warehouse by your
-> Extract and Load tools."
->
-> ([dbt docs: Add sources to your DAG](https://docs.getdbt.com/docs/build/sources))
+and this is what [sources](https://docs.getdbt.com/docs/build/sources) are for: they give
+every raw table a name and a description inside the project.
 
 All six systems are declared in `models/staging/_sources.yml`:
 
@@ -210,12 +197,9 @@ all the way to the report.
 A report built on yesterday's data looks exactly like a report built on last week's data.
 Nobody notices that the load has stopped, unless something checks it. Source freshness does
 this: dbt looks at the newest `_loaded_at` value in each source and compares it with the
-current time.
-
-> "This is useful for understanding if your data pipelines are in a healthy state, and is a
-> critical component of defining SLAs for your warehouse."
->
-> ([dbt docs: Add sources to your DAG](https://docs.getdbt.com/docs/build/sources))
+current time. dbt Labs calls this a way to see whether the pipelines are healthy, and the basis
+for agreeing on how fresh the data must be
+([dbt docs: Add sources to your DAG](https://docs.getdbt.com/docs/build/sources)).
 
 The limits follow the delivery rhythm of each system. Most sources deliver once a day, so dbt
 warns after 26 hours (one day plus a little delay) and raises an error after 50 hours (two

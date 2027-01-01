@@ -47,7 +47,7 @@ reconcile across systems. The marts layer answers four groups of questions:
 > First the raw exports of the six source systems are loaded into a PostgreSQL warehouse and profiled, because a model can only be designed well once the real data and its defects are known. 
 > The staging layer then gives every raw table clean names and correct types without dropping anything, so it stays a stable, one-to-one base for everything above it.
 > The intermediate (silver) layer does the real cleaning: deduplication, standardisation, currency conversion and quarantining of bad rows, because these steps need business rules and reference data.
-> The marts (gold) layer turns the result into a dimensional model - dimensions, facts and team marts - that the business can trust, without personal data.
+> The marts (gold) layer turns the result into a dimensional model of dimensions, facts and team marts that the business can trust, without personal data.
 > Finally, tests, documentation, orchestration and CI make the whole pipeline run every day and stop bad data before it reaches a report.
 
 ```mermaid
@@ -59,19 +59,19 @@ flowchart LR
 
 | Phase | Skill | Where to find it | Status |
 |---|---|---|---|
-| Plan | Report inventory | [`models/exposures.yml`](dbt/webshop_analytics/models/exposures.yml) - 4 consumer groups | done |
+| Plan | Report inventory | [`models/exposures.yml`](dbt/webshop_analytics/models/exposures.yml), 4 consumer groups | done |
 | Plan | Standardized KPI definitions | [`models/docs/kpi_definitions.md`](dbt/webshop_analytics/models/docs/kpi_definitions.md) | done |
 | Analyse | Data profiling | site tab "4 Data profiling" | done |
 | Analyse | Source-to-target mapping | [`models/docs/source_to_target_mapping.md`](dbt/webshop_analytics/models/docs/source_to_target_mapping.md) | done |
 | Build | API ingestion with Python | [`api_ingestion/ecb_rates.py`](api_ingestion/ecb_rates.py) | done |
 | Build | Silver and gold layers with dbt | [`models/intermediate`](dbt/webshop_analytics/models/intermediate), [`models/marts`](dbt/webshop_analytics/models/marts) | done |
-| Build | Dimensional model (Kimball, conformed dimensions, bus matrix) | `models/marts`, site tab "8 Marts" | done |
+| Build | Dimensional model (Kimball galaxy schema, conformed dimensions, bus matrix) | `models/marts`, site tab "8 Marts" | done |
 | Quality | Data quality with dbt data tests | `*.yml` files, [`tests/`](dbt/webshop_analytics/tests) (99 tests) | done |
 | Document & govern | Business logic documentation | [`models/docs/business_rules.md`](dbt/webshop_analytics/models/docs/business_rules.md), shown in the dbt docs | done |
-| Document & govern | Data dictionary | column descriptions for all 538 columns, also as database comments | done |
+| Document & govern | Data dictionary | column descriptions for all 547 columns, also as database comments | done |
 | Document & govern | Data lineage | [dbt docs site](https://mankadata.github.io/webshop-analytics-platform/dbt-docs/) | done |
 | Document & govern | Governance: owners, layers, PII | `meta` and `tags`, test `assert_no_pii_in_marts` | done |
-| Automate & scale | CI with GitHub Actions | [`.github/workflows/pages.yml`](.github/workflows/pages.yml) - builds, tests and publishes on every push | first version |
+| Automate & scale | CI with GitHub Actions | [`.github/workflows/pages.yml`](.github/workflows/pages.yml): builds, tests and publishes on every push | first version |
 
 ## Progress
 

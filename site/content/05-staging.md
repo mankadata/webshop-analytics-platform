@@ -18,24 +18,16 @@ shaped by the questions people ask. Staging is the first step on the way from on
 other. It does not change the meaning of the data yet, only its form, so that every later
 model can work with clean names and real data types.
 
-dbt Labs describes staging models as the atoms of a project, the small building blocks that
-everything else is made from:
-
-> "We want everybody to be building with the same set of atoms, so in our experience,
-> starting our transformations with our staging structure reflecting the source system
-> structures is the best level of grouping for this step."
->
-> ([dbt docs: How we structure our dbt projects, Staging](https://docs.getdbt.com/best-practices/how-we-structure/2-staging))
+dbt Labs describes staging models as the
+[atoms of a project](https://docs.getdbt.com/best-practices/how-we-structure/2-staging), the
+small building blocks that everything else is made from.
 
 The biggest benefit is that each transformation happens in one place only. For example, if a
 column is renamed from its original source name to a clear English name in staging, no other
 model ever has to know the original name. If the source system changes a column tomorrow, I
-fix one staging model and everything downstream keeps working.
-
-> "As we move along that arc, we'll understand how stacking our transformations in optimized,
-> modular layers means we can apply each transformation in only one place."
->
-> ([dbt docs: How we structure our dbt projects](https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview))
+fix one staging model and everything downstream keeps working. This is the main idea of the
+[dbt project structure guide](https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview):
+modular layers, so that every transformation is done in one place only.
 
 ## What was built
 
@@ -64,12 +56,10 @@ are also selectors: `dbt build --select staging.erp` builds only the ERP models.
 ### One model per raw table
 
 Every raw table has exactly one staging model, and only staging models read from the raw
-tables. dbt Labs makes this a rule:
-
-> "Staging models are the only place we'll use the source macro, and our staging models should
-> have a 1-to-1 relationship to our source tables."
->
-> ([dbt docs: How we structure our dbt projects, Staging](https://docs.getdbt.com/best-practices/how-we-structure/2-staging))
+tables. dbt Labs
+[makes this a rule](https://docs.getdbt.com/best-practices/how-we-structure/2-staging): a
+one-to-one relationship between source tables and staging models, and the `source()`
+function is used in staging only.
 
 This means that every raw table has a single entry point into the project. Later models use
 `ref()` to read staging models, never `source()`, so the lineage graph shows clearly where
@@ -81,7 +71,7 @@ as many rows as its raw table, so a different number means something went wrong.
 | Rule | Example |
 |---|---|
 | File name `stg_<source>__<entity>` | `stg_erp__invoices` |
-| CTE pattern `source` -> `renamed` (or `flattened`, `unnested`) | every model reads like the same template |
+| CTE (named step inside one query) pattern `source` -> `renamed` (or `flattened`, `unnested`) | every model reads like the same template |
 | English column names | Hungarian ERP headers -> `supplier_code`, `invoice_date_raw` |
 | Explicit casts | `cast(order_id as integer)`, `cast(shipping_fee as numeric(12, 2))` |
 | `_raw` suffix = still dirty, fixed later | `email_raw`, `country_raw`, `net_amount_raw` |
@@ -93,11 +83,8 @@ as many rows as its raw table, so a different number means something went wrong.
 
 The file name tells three things at once: the layer (`stg_`), the source system (`erp`) and
 the entity (`invoices`). The double underscore is there on purpose:
-
-> "stg_[source]__[entity]s.sql - the double underscore between source system and entity helps
-> visually distinguish the separate parts in the case of a source name having multiple words."
->
-> ([dbt docs: How we structure our dbt projects, Staging](https://docs.getdbt.com/best-practices/how-we-structure/2-staging))
+it [separates the source from the entity](https://docs.getdbt.com/best-practices/how-we-structure/2-staging)
+even when one of them has more than one word.
 
 So in `stg_marketing__ad_campaigns` it is clear that the source is `marketing` and the entity
 is `ad_campaigns`, even though both parts contain underscores.
@@ -147,20 +134,13 @@ select * from renamed
 
 Every staging model follows the same template, built from CTEs (common table expressions,
 named steps inside one query). The first CTE only imports the source, the second one does the
-work, and the last line simply selects from it. dbt Labs describes the same structure:
-
-> "We've organized our model into two CTEs: one pulling in a source table via the source macro
-> and the other applying our transformations."
->
-> ([dbt docs: How we structure our dbt projects, Staging](https://docs.getdbt.com/best-practices/how-we-structure/2-staging))
+work, and the last line simply selects from it. dbt Labs uses the
+[same structure](https://docs.getdbt.com/best-practices/how-we-structure/2-staging) in its
+guide.
 
 Writing the steps one after the other, instead of nesting queries inside each other, makes
-the logic readable from top to bottom:
-
-> "Notice there are no nested queries here, which makes reading our logic much more
-> straightforward."
->
-> ([dbt docs: Refactoring legacy SQL to dbt](https://docs.getdbt.com/guides/refactoring-legacy-sql))
+the logic readable from top to bottom
+([dbt docs: Refactoring legacy SQL to dbt](https://docs.getdbt.com/guides/refactoring-legacy-sql)).
 
 The template has a practical benefit too. When something looks wrong, I can replace the last
 line with `select * from source` and see the data before the transformation, without

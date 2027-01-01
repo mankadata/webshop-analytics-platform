@@ -14,18 +14,12 @@ section explains the main ideas it is built on.
 
 ### Facts, dimensions and grain
 
-Kimball divides the world of a business into two kinds of data, measurements and their
-context:
-
-> "Dimensional modeling begins by dividing the world into measurements and context.
-> Measurements are usually numeric and taken repeatedly. Numeric measurements are facts."
->
-> ([Kimball Group: Fact tables and dimension tables](https://www.kimballgroup.com/2003/01/fact-tables-and-dimension-tables/))
-
-> "Dimensional models focus on process measurement events, dividing data into either
-> measurements or the "who, what, where, when, why, and how" descriptive context."
->
-> ([Kimball Group: Star schemas and OLAP cubes](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/data-warehouse-architecture/star-schema/))
+Kimball divides the world of a business into two kinds of data: measurements, which are
+usually numbers and are taken again and again, and the context around them, the who, what,
+where, when, why and how
+([Kimball Group: Fact tables and dimension tables](https://www.kimballgroup.com/2003/01/fact-tables-and-dimension-tables/),
+[Star schemas and OLAP cubes](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/data-warehouse-architecture/star-schema/)).
+The measurements are the facts, the context is the dimensions.
 
 > **Why is orders a fact and customers a dimension?** A fact is a measurement of something
 > that *happened* in a business process: an order, a payment, a stock movement. It has
@@ -40,40 +34,32 @@ two sets of three categories.
 
 #### Three types of fact table
 
-Kimball found that every fact table belongs to one of three types:
-
-> "All fact tables are either transactional, periodic snapshots, or accumulating snapshots."
->
-> ([The Kimball Group Reader, chapter 8: Fact table core concepts](https://oreilly.com/library/view/the-kimball-group/9781119216315/c08.xhtml))
+Kimball found that every fact table belongs to one of three types: transaction, periodic
+snapshot or accumulating snapshot
+([The Kimball Group Reader, chapter 8](https://oreilly.com/library/view/the-kimball-group/9781119216315/c08.xhtml)).
 
 | Type | One row is | Does the row change later? | In this project |
 |---|---|---|---|
 | Transaction | one event, such as a payment or a stock movement | no, it is written once | `fct_order_items` has this grain (one row per order line). The returned quantity is filled in later, when a return arrives. |
 | Periodic snapshot | the state of something at regular intervals, such as the stock every day | no, a new period gets new rows | `fct_stock_daily` (stock per product and day), and the monthly summaries `fct_monthly_revenue`, `fct_marketing_channel_monthly` and `fct_customer_cohorts` |
-| Accumulating snapshot | one process from start to end, such as an order or a loan application | yes, it is updated at every step | `fct_orders` works in a similar way: one row per order with its latest status, so the row changes when the order is shipped, delivered or returned |
+| Accumulating snapshot | one process from start to end, such as an order or a loan application | yes, it is updated at every step | `fct_orders` works in a similar way: one row per order with its current status (the highest business step it has reached), so the row changes when the order is shipped, delivered or returned |
 
 So "a fact never changes later" is only true for transaction facts. An accumulating snapshot
-is updated on purpose:
+is updated on purpose: it has a date for each milestone of a short process, and the row is
+revisited every time the process moves on
+([The Data Warehouse Toolkit, glossary](https://www.oreilly.com/library/view/the-data-warehouse/9780471200246/go01.html)).
 
-> "Type of fact table with multiple dates representing the major milestones of a relatively
-> short-lived process or pipeline. The fact table is revisited and updated as activity occurs."
->
-> ([The Data Warehouse Toolkit, glossary](https://www.oreilly.com/library/view/the-data-warehouse/9780471200246/go01.html))
-
-`fct_orders` is a simple version of this: it keeps the latest status, but not yet a separate
+`fct_orders` is a simple version of this: it keeps the current status, but not yet a separate
 date for every milestone (paid, shipped, delivered). Adding those dates would make it a full
 accumulating snapshot.
 
 #### Three kinds of additivity
 
-> "The numeric measures in a fact table fall into three categories. The most flexible and
-> useful facts are fully additive; additive measures can be summed across any of the
-> dimensions associated with the fact table. Semi-additive measures can be summed across some
-> dimensions, but not all; balance amounts are common semi-additive facts because they are
-> additive across all dimensions except time. Finally, some measures are completely
-> non-additive, such as ratios."
->
-> ([Kimball Group: Additive, semi-additive, and non-additive facts](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/additive-semi-additive-non-additive-fact/))
+Kimball also sorts the numbers in a fact table into three groups. Additive facts can be summed
+across every dimension. Semi-additive facts can be summed across some dimensions but not all:
+balances are the typical example, because they add up across everything except time.
+Non-additive facts, such as ratios, cannot be summed at all
+([Kimball Group: Additive, semi-additive, and non-additive facts](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/additive-semi-additive-non-additive-fact/)).
 
 | Kind | Can be summed | In this project |
 |---|---|---|
@@ -84,19 +70,15 @@ accumulating snapshot.
 The non-additive measures are why the marts always store the parts next to the result:
 `spend_eur` and `new_customers` next to `cac_eur`, `cohort_customers` and `active_customers`
 next to `retention_rate`, `sessions` and `sessions_with_purchase` next to `conversion_rate`.
-This is Kimball's own advice:
-
-> "A good approach for non-additive facts is, where possible, to store the fully additive
-> components of the non-additive measure and sum these components into the final answer set
-> before calculating the final non-additive fact."
->
-> ([Kimball Group: Dimensional modeling techniques](https://www.kimballgroup.com/?p=19197))
+This is Kimball's own advice: store the additive parts, sum them first, and calculate the
+ratio only at the end
+([Kimball Group](https://www.kimballgroup.com/?p=19197)).
 
 So a CAC for a whole year is total spend divided by total new customers, never the average
 of twelve monthly CACs.
 
 In Power BI, the same categories decide how a measure is written. A semi-additive measure such
-as `stock_on_hand` needs a DAX function that picks one value in time, for example
+as `stock_on_hand` needs a DAX (the formula language of Power BI) function that picks one value in time, for example
 `LASTNONBLANK` or `CLOSINGBALANCEMONTH`, instead of a simple `SUM` over the days. A
 non-additive measure such as CAC or ROAS is calculated from its parts with `DIVIDE`
 (total spend divided by total new customers), instead of averaging the monthly values with
@@ -116,12 +98,7 @@ A star schema has one fact table in the middle and its dimension tables around i
 points of a star. Every dimension joins directly to the fact, so any question needs only one
 join per dimension. The dimensions are denormalized: a product table holds the product name,
 its category and its brand in one row, even if the same category name is repeated on many
-rows.
-
-> "In a star schema, there's one central fact table that can join to relevant dimension
-> tables."
->
-> ([dbt docs: Dimensional modeling](https://docs.getdbt.com/terms/dimensional-modeling))
+rows ([dbt docs: Dimensional modeling](https://docs.getdbt.com/terms/dimensional-modeling)).
 
 This is the simplest shape, and the easiest one for business users and BI tools to work with.
 
@@ -130,12 +107,9 @@ This is the simplest shape, and the easiest one for business users and BI tools 
 A snowflake schema is a star where some dimensions are split into further tables. Instead of
 keeping the category in the product table, the product points to a separate category table,
 and the category might point to a department table. The dimensions are normalized, so every
-piece of information is stored only once, but a question needs more joins to reach it.
-
-> "A snowflake schema is simply an extension of a star schema; dimension tables link to other
-> dimension tables making it form a snowflake-esque shape."
->
-> ([dbt docs: Dimensional modeling](https://docs.getdbt.com/terms/dimensional-modeling))
+piece of information is stored only once, but a question needs more joins to reach it. The
+[dbt glossary](https://docs.getdbt.com/terms/dimensional-modeling) describes it as an extension
+of the star, where dimension tables link to other dimension tables.
 
 A snowflake saves storage and keeps hierarchies in one place, but it is harder to read and
 slower to query. With modern columnar warehouses storage is cheap, so most teams only
@@ -145,19 +119,10 @@ snowflake a dimension when there is a clear reason.
 
 A galaxy schema, also called a fact constellation, has several fact tables that share the
 same dimensions. Each fact table is a star of its own, and the stars are connected through
-their conformed dimensions:
-
-> "Galaxy schema, also called fact constellation, is when you have multiple fact tables that
-> share the same dimensions. Think of it as multiple star schemas connected through common
-> dimensions."
->
-> ([Holistics docs: Galaxy schema](https://docs.holistics.io/docs/modeling/modeling-patterns/galaxy-schema))
-
-> "A galaxy schema, also known as a fact constellation, features several fact tables that
-> share conformed dimensions, such as separate sales and inventory facts joining to the same
-> date and product dimensions."
->
-> ([Teradata: What is a star schema?](https://www.teradata.com/insights/data-architecture/what-is-a-star-schema))
+their conformed dimensions, for example separate sales and inventory facts that join to the
+same date and product dimensions
+([Holistics docs: Galaxy schema](https://docs.holistics.io/docs/modeling/modeling-patterns/galaxy-schema),
+[Teradata: What is a star schema?](https://www.teradata.com/insights/data-architecture/what-is-a-star-schema)).
 
 So a galaxy is not a replacement for the star. It is what a dimensional model looks like when
 it covers more than one business process. dbt Labs does not use the word galaxy, but its guides
@@ -203,7 +168,8 @@ report and in a finance report.
 The marts form a galaxy schema: six fact tables (light blue), one for each business process
 and grain, built on one set of conformed dimensions (green). The grey frames group the two
 kinds of table. `dim_customer_segments` is the only dimension outside the core: it belongs to
-the CRM team and adds the RFM segment to every customer.
+the CRM team and adds the RFM segment to every customer (a segment based on how recently, how often and how much
+the customer buys).
 
 ```mermaid
 flowchart LR
@@ -254,7 +220,8 @@ flowchart LR
 ### One star per business process
 
 The webshop has several business processes, and each one has its own grain: an order, an
-order line, a product on a day, a month, a channel in a month, a customer cohort. Putting all
+order line, a product on a day, a month, a channel in a month, a customer cohort (the customers who bought for the first time in the same
+month). Putting all
 of them into one fact table would mix these grains, and mixed grains are how revenue gets
 counted twice. So every process gets its own fact table, and each fact with its dimensions is
 a star.
@@ -344,7 +311,7 @@ only looks at products.
 
 The star is the better choice here because the marts are read by Power BI. In a snowflake, a
 filter has to travel from one dimension through another before it reaches the fact, so a
-supplier slicer would filter the stock only through the product table. This makes the
+supplier slicer (a filter control on a report page) would filter the stock only through the product table. This makes the
 relationships harder to follow and the measures harder to check. In a star, every dimension
 is one step away from the fact, so every filter works the same, simple way.
 
@@ -364,19 +331,11 @@ available per day in `fct_orders`, and ad spend per day in the intermediate laye
 
 A monthly row cannot join to a calendar that has one row per day, because one month matches
 about thirty days. Kimball has a ready answer for this, the shrunken rollup dimension: a
-smaller version of a dimension, cut from the base dimension at a higher level.
-
-> "Shrunken dimensions are conformed dimensions that are a subset of rows and /or columns of a
-> base dimension. Shrunken rollup dimensions are required when constructing aggregate fact
-> tables."
->
-> ([Kimball Group: Shrunken rollup dimensions](https://www.kimballgroup.com/?p=19270))
-
-He also gives the exact example:
-
-> "For example, a Month dimension would be a shrunken dimension of the Date dimension."
->
-> ([Kimball Group: Design Tip #137, Creating and managing shrunken dimensions](https://www.kimballgroup.com/2011/08/design-tip-137-creating-and-managing-shrunken-dimensions/))
+smaller version of a dimension, cut from the base dimension at a higher level. It is still a
+conformed dimension, and Kimball says it is needed whenever an aggregate fact table is built
+([Kimball Group: Shrunken rollup dimensions](https://www.kimballgroup.com/?p=19270)). His own
+example is exactly this case: a month dimension as a shrunken version of the date dimension
+([Design Tip #137](https://www.kimballgroup.com/2011/08/design-tip-137-creating-and-managing-shrunken-dimensions/)).
 
 So the project has a `dim_month` table, with one row per month. It is built from `dim_date`
 itself, so its year, quarter and month values are exactly the same as in the daily calendar,
@@ -550,15 +509,10 @@ relationship.
 ### Why a bus matrix
 
 The bus matrix is Kimball's main planning tool for a warehouse with several business
-processes. It is a simple table, but it answers two questions at once:
-
-> "The rows of the matrix are business processes and the columns are dimensions. The shaded
-> cells of the matrix indicate whether a dimension is associated with a given business
-> process. The design team scans each row to test whether a candidate dimension is
-> well-defined for the business process and also scans each column to see where a dimension
-> should be conformed across multiple business processes."
->
-> ([Kimball Group: Enterprise data warehouse bus matrix](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/enterprise-data-warehouse-bus-matrix/))
+processes. It is a simple table: the business processes are the rows, the dimensions are the
+columns, and a tick shows which process uses which dimension
+([Kimball Group: Enterprise data warehouse bus matrix](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/enterprise-data-warehouse-bus-matrix/)).
+It answers two questions at once.
 
 Read across a row, the matrix shows what one fact can be analysed by: stock can be analysed by
 date, product and supplier, but not by customer. Read down a column, it shows which facts use
@@ -566,13 +520,8 @@ the same conformed dimension: `dim_date` is used by the three daily facts and `d
 the three monthly ones, and `dim_customers` is used by both order facts, so a customer in a
 CRM report is the same customer as in a finance report.
 
-Kimball also uses the matrix to decide the order of the work:
-
-> "Besides the technical design considerations, the bus matrix is used as input to prioritize
-> DW/BI projects with business management as teams should implement one row of the matrix at
-> a time."
->
-> ([Kimball Group: Enterprise data warehouse bus matrix](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/enterprise-data-warehouse-bus-matrix/))
+Kimball also uses the matrix to decide the order of the work, together with the business:
+teams should build one row of the matrix at a time.
 
 So in this project the matrix has three roles:
 
@@ -588,7 +537,7 @@ So in this project the matrix has three roles:
 ## From the warehouse to Power BI
 
 The marts are where two platforms meet. dbt builds the tables in the warehouse, and Power BI
-reads them into its own semantic model, where it defines the relationships between the tables
+reads them into its own semantic model (the data model inside Power BI), where it defines the relationships between the tables
 and calculates the measures. A good mart has to work on both sides of this border, and the
 two sides do not give exactly the same advice.
 

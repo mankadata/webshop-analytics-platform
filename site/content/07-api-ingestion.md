@@ -51,11 +51,8 @@ to USD rate would have to be calculated from two MNB rates.
 **The API is simpler.** The ECB Data Portal has a REST API: one web address with a few
 parameters returns the data as CSV, without registration or an API key. The MNB offers a SOAP
 web service, an older style of API where the request and the answer are XML documents. Its
-own documentation says:
-
-> "All outputs are strings, with each string being the source code of an XML document."
->
-> ([MNB: Documentation on the MNB's web service on current and historic exchange rates](https://www.mnb.hu/letoltes/documentation-on-the-mnb-s-web-service-on-current-and-historic-exchange-rates.pdf))
+[documentation](https://www.mnb.hu/letoltes/documentation-on-the-mnb-s-web-service-on-current-and-historic-exchange-rates.pdf)
+explains that every answer is a text field that holds a whole XML document.
 
 So every answer would have to be unpacked twice, first the SOAP message and then the XML
 inside it. For a first hand-written loader, a CSV over a simple web request is easier to
@@ -144,12 +141,8 @@ The script solves it in a simple way. Before it loads a period, it deletes the r
 period, then inserts them again, and both steps happen in one transaction. If anything fails
 halfway, the table stays as it was before the run. However many times the script runs, the
 table always holds the same 974 rates. The main loader in step 3 works the same way, one
-daily batch at a time. dbt Labs describes the same goal for dbt models:
-
-> "A dbt model is idempotent if it produces the same results whether you run it once or a
-> hundred times."
->
-> ([dbt docs: Idempotence in dbt](https://docs.getdbt.com/best-practices/idempotence))
+daily batch at a time. dbt Labs sets the same goal for
+[dbt models](https://docs.getdbt.com/best-practices/idempotence).
 
 ## Real vs simulated rates
 

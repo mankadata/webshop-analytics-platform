@@ -13,21 +13,19 @@ Staging gives every raw table clean names and real types, but it does not change
 means. The marts at the end have to answer business questions, and they need data that is
 cleaned, deduplicated, converted and joined. If all of this happened inside the marts, every
 mart would be a long, complicated query, and the same cleaning logic would be copied into
-several of them. The intermediate layer sits in between and takes this work out of the marts:
-
-> "Intermediate models serve a clear, single purpose: preparing staging models for marts.
-> Common patterns include grouping and pivoting to a different grain, fanning out rows, or
-> isolating complex logic so marts stay readable."
->
-> ([dbt docs: How we structure our dbt projects, Intermediate](https://docs.getdbt.com/best-practices/how-we-structure/3-intermediate))
+several of them. The intermediate layer sits in between and takes this work out of the marts.
+In the words of the
+[dbt structure guide](https://docs.getdbt.com/best-practices/how-we-structure/3-intermediate),
+it has a single purpose: preparing staging models for marts, and keeping complex logic out of
+them so the marts stay readable.
 
 This is also the layer where decisions are made. Staging never removes or changes anything,
 so every rule that does (which value counts as missing, which account belongs to which person,
 which payment is a test) lives here, in a named model, where it can be documented and tested.
 
 Intermediate models are building blocks, not reports, so they are not meant for end users.
-dbt Labs says it clearly: "Intermediate models should generally not be exposed in the main
-production schema." This is why they live in their own `intermediate` schema, and analysts
+The [dbt structure guide](https://docs.getdbt.com/best-practices/how-we-structure/3-intermediate)
+says the same: they should generally not be exposed in the main production schema. This is why they live in their own `intermediate` schema, and analysts
 work only with the marts.
 
 ## How
@@ -68,13 +66,9 @@ without being noticed.
 
 ### Names that say what the model does
 
-dbt Labs suggests naming intermediate models after what they do to the data:
-
-> "The best guiding principle is to think about *verbs* (e.g. `pivoted`,
-> `aggregated_to_user`, `joined`, `fanned_out_by_quantity`, `funnel_created`, etc.) in the
-> intermediate layer."
->
-> ([dbt docs: How we structure our dbt projects, Intermediate](https://docs.getdbt.com/best-practices/how-we-structure/3-intermediate))
+dbt Labs suggests naming intermediate models after what they do to the data, with
+[verbs](https://docs.getdbt.com/best-practices/how-we-structure/3-intermediate) such as
+`pivoted`, `joined` or `aggregated_to_user`.
 
 Most models here still work on one source system at a time, so they keep the double
 underscore from staging, as the same guide recommends for this case. The name then has three
@@ -87,13 +81,10 @@ file list what each model is for, without opening it.
 
 Countries arrive as `HU`, `Hungary` or `Magyarország`, and channels as `google / CPC` or
 `adwords / cpc`. To map all these spellings to one code, the project needs small lookup
-tables. These are dbt seeds: CSV files in the repository that `dbt seed` loads into the
-warehouse.
-
-> "Because these CSV files are located in your dbt repository, they are version controlled
-> and code reviewable. Seeds are best suited to static data which changes infrequently."
->
-> ([dbt docs: Add seeds to your DAG](https://docs.getdbt.com/docs/build/seeds))
+tables. These are [dbt seeds](https://docs.getdbt.com/docs/build/seeds): CSV files in the
+repository that `dbt seed` loads into the warehouse. Because they live in the repository, they
+are version controlled and reviewed like code, and dbt recommends them for exactly this kind
+of static data that rarely changes.
 
 A mapping is business knowledge, not source data, so it belongs in the project and not in a
 source system or a spreadsheet on someone's laptop. When a new spelling appears, adding one

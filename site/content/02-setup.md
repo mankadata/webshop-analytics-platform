@@ -7,7 +7,8 @@
 The goal of this step is a running PostgreSQL warehouse and an empty dbt project that can
 connect to it, with the layer structure decided before the first model is written.
 
-Everything is defined in files, so the environment can be rebuilt on any machine, and in CI,
+Everything is defined in files, so the environment can be rebuilt on any machine, and in CI
+(continuous integration: an automatic build and test that runs on GitHub after every change),
 with the same result. If a setting only exists on my laptop, nobody else can reproduce my
 work. If it is in a file in git, anyone can, and every change to it is reviewed and versioned
 like any other code.
@@ -20,7 +21,7 @@ like any other code.
 | `requirements.txt` | Which Python packages are needed, in which versions? |
 | `dbt_project.yml` | What does dbt build, and how? |
 | `profiles.yml` | Where does dbt build it? |
-| `macros/generate_schema_name.sql` | Which schema does each model go to? |
+| `macros/generate_schema_name.sql` | Which schema (a named group of tables in the database) does each model (one SQL file that builds one table or view) go to? |
 
 The most important split is between `dbt_project.yml` and `profiles.yml`. The project file
 describes what to build, and it is the same for every developer and every environment. The
@@ -31,7 +32,7 @@ connection details, and the same code can run against any warehouse.
 ## The warehouse
 
 Docker runs software in an isolated container that is built from a published image. Docker
-Compose describes containers in a YAML file, so starting the warehouse is not a long command
+Compose describes containers in a YAML file (a simple text format for settings), so starting the warehouse is not a long command
 that someone has to remember. It is a file that can be read, reviewed and versioned, and
 `docker compose up` starts everything in it.
 
@@ -85,25 +86,20 @@ dbt-postgres~=1.11.0   # adapter: lets dbt talk to PostgreSQL
 ```
 
 The same file also lists the packages of the ingestion scripts (Faker, the PostgreSQL driver
-and an HTTP client for the ECB API). They are explained in step 3.
+and an HTTP client for the ECB API, a web service that returns data to a program). They are explained in step 3.
 
 There are two dbt packages because dbt itself does not know any database. `dbt-core` is the
-engine: it reads the project, compiles the Jinja and SQL, works out the order of the models
-from `ref()` and runs the tests. The adapter translates all of this into the language of one
+engine: it reads the project, compiles the Jinja (a template language that adds variables and
+functions to SQL) and the SQL, works out the order of the models from `ref()` (the function a
+model uses to read another model) and runs the tests. The adapter translates all of this into the language of one
 data platform. It knows how to connect, how to create a schema and how to build a view or a
-table on that platform.
+table on that platform. The dbt documentation calls adapters an
+[essential component of dbt](https://docs.getdbt.com/docs/connect-adapters), because they
+are the link between dbt and every data platform it supports.
 
-> "Adapters are an essential component of dbt. At their most basic level, they are how dbt
-> connects with the various supported data platforms."
->
-> ([dbt docs: Connect to adapters](https://docs.getdbt.com/docs/connect-adapters))
-
-PostgreSQL is also the reference point for the other adapters:
-
-> "Our prototypical database and adapter are PostgreSQL and dbt-postgres, and most of our
-> adapters are somewhat based on the functionality described in dbt-postgres."
->
-> ([dbt docs: Build, test, document, and promote adapters](https://docs.getdbt.com/guides/adapter-creation))
+PostgreSQL also has a special place among them: dbt Labs uses `dbt-postgres` as its
+[reference adapter](https://docs.getdbt.com/guides/adapter-creation), and most other adapters
+are built on the same functionality.
 
 This is why the warehouse can be replaced later. The models stay the same, and only the
 adapter changes, for example to `dbt-redshift`. Since dbt 1.8, adapters are released
@@ -148,24 +144,17 @@ in one direction only, from the sources through staging and intermediate to the 
 Staging only renames and casts, one model per source table. Intermediate joins the data and
 applies the business rules. The marts are shaped for the people who use them. When every
 model has a clear place, a mistake is easy to locate, and no business rule is hidden inside a
-cleaning step. dbt Labs describes the staging layer as the common set of building blocks for
-everything that comes later:
-
-> "We want everybody to be building with the same set of atoms, so in our experience,
-> starting our transformations with our staging structure reflecting the source system
-> structures is the best level of grouping for this step."
->
-> ([dbt docs: How we structure our dbt projects, Staging](https://docs.getdbt.com/best-practices/how-we-structure/2-staging))
+cleaning step. dbt Labs describes the staging layer as the common set of
+[building blocks](https://docs.getdbt.com/best-practices/how-we-structure/2-staging) for
+everything that comes later.
 
 Folders work for this because configurations in dbt cascade. A setting on a folder applies to
-every model inside it, and a more specific setting wins:
-
-> "Configurations set in this way cascade, the more specific scope is the one that will be set."
->
-> ([dbt docs: Best practices for materializations](https://docs.getdbt.com/best-practices/materializations/5-best-practices))
+every model inside it, and a more specific setting wins, as the
+[dbt materialization guide](https://docs.getdbt.com/best-practices/materializations/5-best-practices)
+explains.
 
 So the layer of a model is simply the folder it lives in. No model has to repeat its
-materialization or schema, a new model gets the right settings automatically, and a single
+materialization (whether it is built as a view or a table) or schema, a new model gets the right settings automatically, and a single
 model can still override them in its own `config()` block. The folder is also a selector:
 `dbt build --select staging` builds one layer, and `dbt build --select marts.finance` builds
 one business area.
@@ -186,11 +175,8 @@ has to be rebuilt to show new data. dbt Labs gives a simple rule for choosing be
 
 The same guide explains why the layers are treated differently. Staging models are rarely
 queried directly by end users, and they need to stay in sync with the source data as building
-blocks for later models, so they are views. Marts are the opposite:
-
-> "Marts are frequently accessed directly by our end users, and need to be performant."
->
-> ([dbt docs: Best practices for materializations](https://docs.getdbt.com/best-practices/materializations/5-best-practices))
+blocks for later models, so they are views. Marts are the opposite: end users query them
+directly, so they need to be fast.
 
 So the marts are tables. The rule also tells me when to make an exception. Two heavy
 intermediate models, the cleaned web events and the sessions in step 6, became tables in
@@ -206,12 +192,9 @@ production, analysts would only be granted the marts, not the unfinished buildin
 By default, dbt does not use the custom schema name on its own. It puts the target schema in
 front of it, so the marts would be built into `analytics_marts`. This is useful when several
 developers share one database, because each of them gets their own schemas and nobody
-overwrites anybody else's work. A project can replace this rule with its own macro:
-
-> "If your dbt project has a custom macro called generate_schema_name, dbt will use it
-> instead of the default macro."
->
-> ([dbt docs: Custom schemas](https://docs.getdbt.com/docs/build/custom-schemas))
+overwrites anybody else's work. A project can replace this rule with its own macro (a reusable piece of code): if the project
+contains a macro called
+`generate_schema_name`, dbt [uses it instead of the default](https://docs.getdbt.com/docs/build/custom-schemas).
 
 ```sql
 {% macro generate_schema_name(custom_schema_name, node) -%}
@@ -280,16 +263,9 @@ number. `threads: 4` lets dbt build up to four independent models at the same ti
 
 The usual advice is to keep `profiles.yml` out of git, because it normally holds passwords.
 Here every value that could be secret comes from an environment variable, which is exactly
-what `env_var()` is for:
-
-> "When used in a profiles.yml file (to avoid putting credentials on a server), it can be
-> used like this: ..."
->
-> ([dbt docs: About env_var function](https://docs.getdbt.com/reference/dbt-jinja-functions/env_var))
-
-> "Use environment variables to keep sensitive credentials out of your profiles.yml file."
->
-> ([dbt docs: About profiles.yml](https://docs.getdbt.com/docs/core/connect-data-platform/profiles.yml))
+what [`env_var()`](https://docs.getdbt.com/reference/dbt-jinja-functions/env_var) is for. The
+[profiles.yml documentation](https://docs.getdbt.com/docs/core/connect-data-platform/profiles.yml)
+recommends the same: environment variables keep credentials out of the file.
 
 So nothing secret is committed, the structure of the connection is visible and reviewed like
 any other code, and CI passes the real values as environment variables. Airflow will do the

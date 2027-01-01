@@ -15,20 +15,13 @@ The documentation of a source system describes how the data should look. Profili
 it actually looks, and the two are rarely the same. If I only discover the problems after the
 models are built, I have to redesign them. If I discover them first, I can plan for them.
 
-Kimball puts profiling right next to the business requirements, as the second thing a team
-needs before it starts designing:
-
-> "Before launching a dimensional modeling effort, the team needs to understand the needs of
-> the business, as well as the realities of the underlying source data."
->
-> ([Kimball Group](https://www.kimballgroup.com/?p=19163))
+Kimball puts profiling right next to the business requirements: before a team starts
+designing, it has to understand both the needs of the business and the realities of the
+source data ([Kimball Group](https://www.kimballgroup.com/?p=19163)).
 
 Step 1 covered the needs of the business. This step covers the realities of the data. dbt Labs
-describes profiling in a similar way:
-
-> "Data profiling forms the foundation of effective data quality management."
->
-> ([dbt Labs: Understanding data profiling](https://www.getdbt.com/discover/understanding-data-profiling))
+calls profiling the
+[foundation of data quality management](https://www.getdbt.com/discover/understanding-data-profiling).
 
 Profiling also gives me a baseline. When the tests in step 9 check, for example, that there
 are no duplicate order lines, I already know how many duplicates there were in the raw data,
@@ -94,15 +87,11 @@ repeat them and get the same results.
 | `02_shop.sql` | customers, products, orders, order lines, schema drift |
 | `03_payments.sql` | webhook structure, event types, retries, test transactions |
 | `04_erp.sql` | Hungarian numbers and dates, VAT arithmetic, stock movements |
-| `05_marketing_web_ecb.sql` | ad report gaps and delays, web event duplicates, UTM spellings, ECB calendar |
+| `05_marketing_web_ecb.sql` | ad report gaps and delays, web event duplicates, UTM spellings (the campaign tags in web links), ECB calendar |
 
-The work follows the usual levels of profiling. SAS describes them like this:
-
-> "There are four general methods by which data profiling tools help accomplish better data
-> quality: column profiling, cross-column profiling, cross-table profiling and data rule
-> validation."
->
-> ([SAS: What is data profiling](https://sas.com/en_gb/insights/articles/data-management/what-is-data-profiling-and-how-does-it-make-big-data-easier.html))
+The work follows the usual levels of profiling. [SAS](https://sas.com/en_gb/insights/articles/data-management/what-is-data-profiling-and-how-does-it-make-big-data-easier.html)
+names four of them: column profiling, cross-column profiling, cross-table profiling and data
+rule validation.
 
 Column profiling looks at one column at a time: how many values are empty, how many are
 different, and what shapes they have. Cross-table profiling checks whether related tables

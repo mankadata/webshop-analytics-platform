@@ -4,8 +4,11 @@
 
 ## Goal
 
-The Plan phase defines **what the warehouse has to deliver** before anything is built: who
-uses the data, which decisions they make with it, and how every KPI is calculated. The
+The Plan phase defines **what the warehouse has to deliver** before anything is built. (A data
+warehouse is the central database that collects the data of every department for reporting
+and analysis.) It answers who
+uses the data, which decisions they make with it, and how every KPI (key performance indicator: a number that shows how well
+the business is doing, such as revenue or margin) is calculated. The
 result is a shared, written agreement between the business and the data team, the basis
 for every model, test and report that follows.
 
@@ -27,20 +30,23 @@ Four consumer groups will read the warehouse, each with its own questions:
 | Consumer group | Owner | Main questions | Maturity |
 |---|---|---|---|
 | Management & Finance | Finance team | net revenue, gross margin, returns, payment reconciliation | high |
-| Marketing | Marketing team | ad spend, conversion, new customers, ROAS, CAC | medium: app and phone orders cannot be tracked |
+| Marketing | Marketing team | ad spend, conversion, new customers, ROAS (revenue per euro of ad spend), CAC (cost of one new customer) | medium: app and phone orders cannot be tracked |
 | Operations | Operations team | stock on hand, stockouts, supplier lead times | medium |
 | CRM | CRM team | customer segments, repeat buyers, retention | medium |
 
-**The report inventory as code.** In dbt, each consumer group is an *exposure*: a declared
+**The report inventory as code.** In dbt (the open-source tool that builds, tests and documents
+the warehouse tables with SQL), each consumer group is an *exposure*: a declared
 downstream use of the models, with an owner and a maturity level. dbt can then run and test
 everything an exposure depends on (`dbt build --select +exposure:marketing_performance`),
-and the [lineage graph](dbt-docs/) shows each consumer at the end, so a change to a model
+and the [lineage graph](dbt-docs/) (the map of which table is built from which) shows each
+consumer at the end, so a change to a model
 immediately shows whose report it affects. The inventory lives in
 [`models/exposures.yml`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/exposures.yml).
 
 ## KPI definitions
 
-A KPI definition fixes how a metric is calculated: its formula, its grain, the source it
+A KPI definition fixes how a metric is calculated: its formula, its grain (what one row or one number stands
+for, for example one order or one day), the source it
 comes from and the team that owns it. Without it, every team calculates "revenue" or
 "customers" in its own way, and the same question gets several different answers, one of
 the most common reasons why the business stops trusting its reports.
@@ -65,7 +71,8 @@ Writing them down revealed two traps:
 ## How requirements become a model
 
 The requirements are not only a list of wishes, they decide the shape of the warehouse.
-Kimball's dimensional design starts from them in four steps:
+Ralph Kimball, the author of the best-known method for designing data warehouses, starts a
+dimensional design from them in four steps:
 
 1. **Select the business process**: selling, paying, stocking, marketing.
 2. **Declare the grain**: what one row means, e.g. "one row per order line".

@@ -18,23 +18,14 @@ so the plan can be checked against the result later.
 Today every table is rebuilt completely on every run. That is simple and always correct, and
 for most tables it is fast enough. The largest source, web analytics with about 750,000
 events, is different: rebuilding it every day means processing a whole history to add one
-new day. An incremental model only processes the new rows:
-
-> "Incremental models are built as tables in your data warehouse. [...] On subsequent runs,
-> dbt transforms only the rows in your source data that you tell dbt to filter for, inserting
-> them into the target table which is the table that has already been built."
->
-> ([dbt docs: Configure incremental models](https://docs.getdbt.com/docs/build/incremental-models))
+new day. An [incremental model](https://docs.getdbt.com/docs/build/incremental-models) is a table that
+is built once, and after that every run only transforms the new rows and adds them.
 
 This is the third step of the golden rule from step 2: start with views, switch to tables
 when they are too slow to query, and to incremental models when the tables are too slow to
-build. dbt Labs also warns that incremental models are more complex, and should not be the
-first choice:
-
-> "Incremental models require extra configuration and are an advanced usage of dbt. We
-> recommend using them when your dbt runs are becoming too slow."
->
-> ([dbt docs: About incremental models](https://docs.getdbt.com/docs/build/incremental-models-overview))
+build. dbt Labs also warns that incremental models are an advanced feature with extra
+configuration, and recommends them only
+[when the runs become too slow](https://docs.getdbt.com/docs/build/incremental-models-overview).
 
 So only the web events will become incremental, and only after measuring the build time
 before and after. Two details need care. The model needs a `unique_key`, so a re-run updates
@@ -45,12 +36,8 @@ than the last loaded day, or the late events would be missed.
 ### Snapshots
 
 The shop sends the current state of a product, so when a price changes, the old price is
-gone. A snapshot keeps the history:
-
-> "Snapshots implement type-2 Slowly Changing Dimensions over mutable source tables. These
-> Slowly Changing Dimensions (or SCDs) identify how a row in a table changes over time."
->
-> ([dbt docs: Add snapshots to your DAG](https://docs.getdbt.com/docs/build/snapshots))
+gone. A [snapshot](https://docs.getdbt.com/docs/build/snapshots) keeps the history: it records
+how a row changes over time, as a type 2 slowly changing dimension.
 
 Type 2 means that a change does not overwrite the old row. A new row is added, and each row
 gets a `valid_from` and a `valid_to` date. With a product price history, an old order can be
@@ -95,12 +82,8 @@ clear name, like this one, and not for every small piece of SQL.
 
 Today the daily load runs when I start it. In a real company it has to run every day without
 anyone pressing a button, in the right order, and someone has to know when it fails. This is
-the job of an orchestrator:
-
-> "Apache Airflow is an open-source platform for developing, scheduling, and monitoring
-> batch-oriented workflows."
->
-> ([Apache Airflow documentation](https://airflow.apache.org/docs/apache-airflow/stable/index.html))
+the job of an orchestrator such as [Apache Airflow](https://airflow.apache.org/docs/apache-airflow/stable/index.html),
+an open-source platform for scheduling and monitoring batch workflows.
 
 The planned daily workflow has three tasks: run the simulator for the new day, load the
 landing files into the raw layer, then `dbt build`. Each task starts only when the previous
@@ -114,7 +97,8 @@ A first version already exists: on every push, GitHub Actions builds a fresh dat
 `dbt build` with all tests, and publishes the website and the dbt docs only if everything
 passes. The next version splits this into two parts:
 
-- **A check on every pull request**, which builds and tests only the models that changed and
+- **A check on every pull request** (a proposed change that is reviewed before it goes into
+  the main branch), which builds and tests only the models that changed and
   everything downstream of them, before anything reaches `main`.
 - **A deploy on `main`**, which publishes the site and the docs, as today.
 

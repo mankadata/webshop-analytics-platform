@@ -26,7 +26,7 @@ and reconciles across systems. The marts layer answers four groups of questions:
   [8 Marts](#marts) for the answers and the dimensional model.
 - **Interested in data quality?** [4 Data profiling](#profiling), [6 Intermediate](#intermediate)
   and [9 Tests](#tests).
-- **Want to see the documentation?** [Browse the dbt docs](dbt-docs/) - lineage graph,
+- **Want to see the documentation?** [Browse the dbt docs](dbt-docs/): lineage graph,
   data dictionary and business rules.
 
 ## How the platform is built
@@ -76,7 +76,7 @@ business rules, model for reporting.</p>
 <li><a href="#staging">5 Staging</a><em class="status done">done</em><span>source-conformed views, no filtering</span></li>
 <li><a href="#intermediate">6 Intermediate</a><em class="status done">done</em><span>deduplication, entity resolution, FX, quarantine, reconciliation</span></li>
 <li><a href="#api">7 ECB API</a><em class="status done">done</em><span>REST API ingestion in Python, idempotent loads</span></li>
-<li><a href="#marts">8 Marts</a><em class="status done">done</em><span>Kimball star schemas, conformed dimensions, bus matrix</span></li>
+<li><a href="#marts">8 Marts</a><em class="status done">done</em><span>Galaxy of star schemas, conformed dimensions, bus matrix</span></li>
 </ul>
 </div>
 

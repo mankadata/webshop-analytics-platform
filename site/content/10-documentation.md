@@ -14,12 +14,10 @@ this step documents what was built on top of them.
 A warehouse without documentation still works, but only for the person who built it.
 Everybody else has to guess what a column means, or ask, and the answers live in chat
 messages and in people's heads. When that person is on holiday or leaves the company, the
-knowledge leaves too. dbt Labs puts the purpose of documentation in one sentence:
-
-> "Good documentation for your dbt models will help downstream consumers discover and
-> understand the datasets you curate for them."
->
-> ([dbt docs: About documentation](https://docs.getdbt.com/docs/build/documentation))
+knowledge leaves too. For dbt Labs, the purpose of documentation is to help the people
+downstream
+[find and understand the data](https://docs.getdbt.com/docs/build/documentation) that is
+built for them.
 
 In dbt, documentation is written next to the code, in the same YAML files as the tests, and
 it is reviewed and versioned in git like the code itself. A separate wiki page or spreadsheet
@@ -29,7 +27,7 @@ describes is much more likely to be updated when the column changes.
 ## Result
 
 **[Browse the dbt docs](dbt-docs/)**: lineage graph, searchable data dictionary and the
-business rules, rebuilt by GitHub Actions on every change.
+business rules, rebuilt by GitHub Actions (GitHub's built-in automation) on every change.
 
 | What | Where | Size |
 |---|---|---|
@@ -37,7 +35,7 @@ business rules, rebuilt by GitHub Actions on every change.
 | Business logic documentation | doc blocks, shown in the model descriptions | 11 rules, 16 shared columns |
 | Source-to-target mapping | [mapping](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/docs/source_to_target_mapping.md) | 5 entities, raw column to mart column |
 | Data lineage | dbt docs lineage graph, ending in the 4 consumer groups of step 1 | 43 models |
-| Governance | layer and owner (`meta`), PII tags and a test | 3 PII models, 17 PII columns, 0 in the marts |
+| Governance | layer and owner (`meta`), PII (personally identifiable information) tags and a test | 3 PII models, 17 PII columns, 0 in the marts |
 
 ## Data dictionary
 
@@ -61,13 +59,9 @@ a conformed dimension in step 8, applied to documentation.
 
 Most people never open the dbt docs. They connect to the warehouse from a SQL client or a BI
 tool, and that is where they need the descriptions. The `persist_docs` setting writes every
-description into the database as a table or column comment:
-
-> "Optionally persist resource descriptions as column and relation comments in the database.
-> By default, documentation persistence is disabled, but it can be enabled for specific
-> resources or groups of resources as needed."
->
-> ([dbt docs: persist_docs](https://docs.getdbt.com/reference/resource-configs/persist_docs))
+description into the database as a table or column comment. It is
+[switched off by default](https://docs.getdbt.com/reference/resource-configs/persist_docs),
+and can be switched on for single models or for the whole project.
 
 It is switched on once for the whole project in `dbt_project.yml`, so a new model is
 documented in the database automatically:
@@ -129,25 +123,18 @@ columns. For the most important columns, the mapping is the column-level lineage
 
 ## Data lineage
 
-Data lineage is the path of the data from its source to the place where it is used. dbt Labs
-describes it like this:
-
-> "Data lineage provides a comprehensive view of how data moves through an organization,
-> tracking its journey from origin through transformation to final consumption."
->
-> ([dbt Labs: Understanding data lineage](https://www.getdbt.com/discover/understanding-data-lineage))
+Data lineage is the path of the data from its source to the place where it is used: where it
+comes from, how it is transformed and where it ends up
+([dbt Labs: Understanding data lineage](https://www.getdbt.com/discover/understanding-data-lineage)).
 
 In dbt the lineage does not have to be drawn by hand. Every model reads its inputs with
 `source()` or `ref()`, so dbt knows exactly which model depends on which, and the dbt docs
 draw the full graph, from the raw tables to the marts.
 
 The graph does not stop at the marts. The four consumer groups of step 1 are declared as
-**exposures**, so they appear at the end of the graph:
-
-> "Exposures make it possible to define and describe a downstream use of your dbt project,
-> such as in a dashboard, application, or data science pipeline."
->
-> ([dbt docs: Add exposures to your DAG](https://docs.getdbt.com/docs/build/exposures))
+**exposures**, so they appear at the end of the graph. An
+[exposure](https://docs.getdbt.com/docs/build/exposures) describes a downstream use of the
+project, such as a dashboard or an application.
 
 Lineage is useful in two directions. Looking downstream, it shows what a change will affect:
 before changing `int_shop__orders_cleaned`, I can see every mart and every team that depends
@@ -172,13 +159,8 @@ parts, and each one is written in the code, not in a separate policy document.
 
 **Ownership.** Every model carries its layer and its owner in `meta`. The core marts belong to
 analytics engineering, the team folders to finance, marketing, operations and CRM. dbt shows
-these values in the docs:
-
-> "The meta config sets metadata for a resource and accepts any key-value pairs. This
-> metadata is compiled into the manifest.json file generated by dbt, and is visible in the
-> auto-generated documentation."
->
-> ([dbt docs: meta](https://docs.getdbt.com/reference/resource-configs/meta))
+these [`meta` values](https://docs.getdbt.com/reference/resource-configs/meta) in the
+generated docs.
 
 **Personal data.** Every column with personal data (names, e-mail addresses, phone numbers,
 birth dates) is tagged `pii`: 17 columns in 3 models, all in staging and intermediate. The

@@ -14,12 +14,9 @@ enough, because the code can be right and the data still wrong. A source system 
 format, a daily load stops, a supplier sends a country spelling nobody has seen before. None
 of this is a bug in the SQL, but every one of them can put a wrong number into a report.
 
-So dbt tests check the data itself. dbt describes them like this:
-
-> "In particular, they are select statements that seek to grab "failing" records, ones that
-> disprove your assertion."
->
-> ([dbt docs: Add data tests to your DAG](https://docs.getdbt.com/docs/build/data-tests))
+So dbt tests check the data itself. In the
+[dbt documentation](https://docs.getdbt.com/docs/build/data-tests), a test is a select
+statement that looks for the failing records, the ones that prove an assumption wrong.
 
 A test is a query that looks for the **bad rows**. If it returns nothing, the test passes. If
 it returns rows, those rows are exactly the evidence of what is wrong, so the problem can be
@@ -54,13 +51,8 @@ line of YAML. dbt ships four of them (`unique`, `not_null`, `accepted_values`,
 `relationships`), and a project can write its own.
 
 **Singular tests** are written for one specific rule. Each one is a single SQL file in the
-`tests/` folder:
-
-> "A singular data test, in its simplest form, is when you write a SQL query that returns
-> failing rows, you can save that query in a .sql file within your test directory. It's now a
-> data test, and it will be executed by the dbt test command."
->
-> ([dbt docs: Add data tests to your DAG](https://docs.getdbt.com/docs/build/data-tests))
+`tests/` folder that returns the failing rows, and `dbt test` runs it automatically
+([dbt docs: Add data tests to your DAG](https://docs.getdbt.com/docs/build/data-tests)).
 
 | Kind | Test | Tests | Rule |
 |---|---|---:|---|
@@ -160,13 +152,8 @@ number is not plausible.
 ## Error or warning
 
 Every test has a severity. By default a failing test is an error, and it stops the build. A
-test can also be set to only warn:
-
-> "If `severity: warn`, dbt will skip the `error_if` condition entirely and jump straight to
-> the `warn_if` condition. If the warn condition is met, the test warns; if it's not met, the
-> test passes."
->
-> ([dbt docs: severity, error_if, and warn_if](https://docs.getdbt.com/reference/resource-configs/severity))
+test can also be set to only warn: then dbt reports the failing rows, but the build goes on
+([dbt docs: severity, error_if, and warn_if](https://docs.getdbt.com/reference/resource-configs/severity)).
 
 The rule in this project is simple. An unknown problem stops the pipeline (`error`), because
 nobody knows yet how much damage it does. A known problem that is already flagged in the data
