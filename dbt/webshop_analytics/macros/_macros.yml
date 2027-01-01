@@ -1,0 +1,30 @@
+version: 2
+
+macros:
+  - name: generate_schema_name
+    description: >
+      Decides which schema a model is built in. dbt's default puts the target schema in
+      front of the custom schema (analytics_marts). This project uses the custom schema
+      name as it is (staging, intermediate, marts), which is safe with one developer and
+      one database. In a team, the prefix would be kept in development. Explained in
+      step 2 of the build log.
+    arguments:
+      - name: custom_schema_name
+        type: string
+        description: The schema set in dbt_project.yml (+schema), or none.
+      - name: node
+        type: object
+        description: The model being built (not used here, required by dbt).
+
+  - name: test_non_negative
+    description: >
+      Own generic test: returns every row where the column is below zero, so the test
+      passes when nothing is returned. Used for amounts, costs and quantities, e.g.
+      `data_tests: [non_negative]`.
+    arguments:
+      - name: model
+        type: relation
+        description: The model the test runs on (filled in by dbt).
+      - name: column_name
+        type: string
+        description: The column that must not be negative (filled in by dbt).

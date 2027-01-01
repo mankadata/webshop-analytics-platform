@@ -1,0 +1,39 @@
+version: 2
+
+# Descriptions of the singular tests (business rules). The SQL of each test is in the
+# file with the same name; a test passes when its query returns no rows.
+
+data_tests:
+  - name: assert_vat_rate_matches_country
+    description: >
+      Every invoice carries the correct VAT rate for its country on its invoice date.
+      Romania raised its rate from 19 % to 21 % on 2025-08-01, so the rule depends on the
+      date. Returns the invoices with a wrong rate.
+  - name: assert_order_lines_add_up_to_orders
+    description: >
+      The revenue allocated to the order lines adds up to the invoiced order, within a
+      rounding tolerance of 5 cents, so fct_order_items and fct_orders tell the same story.
+  - name: assert_reconciliation_matched_share
+    description: >
+      At least 95 % of the paid orders reconcile across the shop, the payment provider and
+      the ERP. A drop below that means a source has changed or a load went wrong.
+  - name: assert_delivery_after_order
+    description: >
+      The order life cycle is in the right order: nothing is shipped before it is ordered,
+      and nothing is delivered before it is shipped.
+  - name: assert_no_pii_in_marts
+    description: >
+      Governance rule: no model or column tagged as personal data (pii) reaches the marts.
+      Reads the project graph and returns every violation.
+  - name: assert_gross_margin_in_range
+    description: >
+      Warning: the monthly gross margin stays between 10 % and 40 %. A value outside this
+      range usually means a missing cost or revenue, not a change in the business.
+  - name: assert_no_negative_stock_today
+    description: >
+      Warning: no product ends the last day with negative stock. Known cause: products
+      sold before the goods receipt was recorded; the warning keeps them visible.
+  - name: assert_recent_orders
+    description: >
+      Warning: at least one order in the last 7 days, so a stopped daily load is noticed.
+      Becomes an error once the load is scheduled every day (step 12).

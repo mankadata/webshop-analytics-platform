@@ -1,0 +1,46 @@
+version: 2
+
+# Reference lists (mappings) kept as CSV files in the repository and loaded with `dbt seed`.
+# They are business knowledge, not source data: a new spelling is one reviewed line here.
+
+seeds:
+  - name: country_codes
+    description: >
+      Maps every country spelling found in the shop data (codes, English and Hungarian
+      names, lower case) to one ISO country code. Grain: one row per spelling.
+      Used by int_shop__customers_cleaned.
+    columns:
+      - name: spelling
+        description: Country as it appears in the source, e.g. HU, hu, HUN, Hungary, Magyarország.
+      - name: country_code
+        description: Two-letter ISO country code, e.g. HU.
+      - name: country_name
+        description: Country name in English.
+      - name: postal_code_length
+        description: Number of digits of a valid postal code in this country, used to check postal codes.
+
+  - name: product_categories
+    description: >
+      The product categories of the shop. Grain: one row per category. The category is
+      taken from the middle part of the SKU (WSP-ELE-00137 is Electronics), so this list
+      gives each code its name. Used by int_shop__products_cleaned.
+    columns:
+      - name: category_code
+        description: Three-letter category code from the SKU, e.g. ELE.
+      - name: category_name
+        description: Category name in English, e.g. Electronics.
+
+  - name: utm_channels
+    description: >
+      Maps the UTM source and medium pairs of the web visits to one marketing channel.
+      Grain: one row per source and medium pair. Used by int_web__sessions and dim_channels; a
+      session without UTM tags is `direct`, a pair that is not in the list is `unmapped`.
+    columns:
+      - name: utm_source
+        description: UTM source as sent by the link, lower case, e.g. google, adwords, fb.
+      - name: utm_medium
+        description: UTM medium, lower case, e.g. cpc, paidsocial, email.
+      - name: channel
+        description: Marketing channel used in every report, e.g. paid_search, paid_social, email, organic_search.
+      - name: platform
+        description: Platform behind the channel, e.g. google_ads, meta_ads, tiktok_ads, newsletter; empty for organic search.

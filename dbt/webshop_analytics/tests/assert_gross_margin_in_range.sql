@@ -1,8 +1,8 @@
 {{ config(severity='warn') }}
 
 -- Singular test (warning): the monthly gross margin stays between 10 % and 40 %.
--- This test would have caught the missing purchase costs that made the 2025
--- margin look like 27 % instead of 23 %.
+-- A value outside this range usually means a missing cost or revenue: this test
+-- would have caught the missing purchase costs described in step 8.
 
 select
     cast(date_trunc('month', order_date) as date)                   as month,

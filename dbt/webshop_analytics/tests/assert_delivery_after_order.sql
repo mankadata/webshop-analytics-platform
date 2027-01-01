@@ -1,7 +1,6 @@
 -- Singular test: an order cannot be shipped before it was placed, and cannot be
--- delivered before it was shipped (the course tip, applied to our order life cycle).
--- Returned-before-delivered events are a known source issue (35 orders, flagged as
--- 'status_out_of_order' in intermediate) and are not checked here.
+-- delivered before it was shipped. Returns that arrive before the delivery are a
+-- known source issue, flagged in the intermediate layer, so they are not checked here.
 
 select
     order_id,
