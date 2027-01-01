@@ -12,10 +12,10 @@ exposures:
     type: analysis
     maturity: high
     description: >
-      Monthly revenue and margin reporting for the management and the finance team -
+      Monthly revenue and margin reporting for the management and the finance team:
       net revenue, gross margin, return rate, average order value and payment
       reconciliation, by month, shipping country and marketing channel.
-      KPI definitions - models/docs/kpi_definitions.md (Management & Finance).
+      KPI definitions: models/docs/kpi_definitions.md (Management & Finance).
     owner:
       name: Finance team
       email: finance@webshop-pro.example
@@ -30,10 +30,10 @@ exposures:
     type: analysis
     maturity: medium
     description: >
-      Channel performance for the marketing team - ad spend, sessions, conversion rate,
+      Channel performance for the marketing team: ad spend, sessions, conversion rate,
       new customers, ROAS and CAC per month and channel. Medium maturity because the
       attribution is session based (app and phone orders are not tracked).
-      KPI definitions - models/docs/kpi_definitions.md (Marketing).
+      KPI definitions: models/docs/kpi_definitions.md (Marketing).
     owner:
       name: Marketing team
       email: marketing@webshop-pro.example
@@ -47,9 +47,9 @@ exposures:
     type: analysis
     maturity: medium
     description: >
-      Daily stock monitoring for the operations team - stock on hand, stockouts,
+      Daily stock monitoring for the operations team: stock on hand, stockouts,
       negative stock, product margins and supplier lead times.
-      KPI definitions - models/docs/kpi_definitions.md (Operations).
+      KPI definitions: models/docs/kpi_definitions.md (Operations).
     owner:
       name: Operations team
       email: operations@webshop-pro.example
@@ -65,10 +65,10 @@ exposures:
     type: analysis
     maturity: medium
     description: >
-      Customer analysis for the CRM team - RFM segments (champions, at risk, lost ...),
+      Customer analysis for the CRM team: RFM segments (champions, at risk, lost ...),
       repeat buyers, customer lifetime revenue and cohort retention. Uses people, not
       accounts, and no personal data.
-      KPI definitions - models/docs/kpi_definitions.md (CRM).
+      KPI definitions: models/docs/kpi_definitions.md (CRM).
     owner:
       name: CRM team
       email: crm@webshop-pro.example

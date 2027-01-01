@@ -1,0 +1,146 @@
+version: 2
+
+# The profiling and exploration queries are documented on the build log site and
+# kept on GitHub. They are hidden from the dbt docs so the docs show only what is built.
+
+analyses:
+  - name: 01_overview
+    config:
+      docs:
+        show: false
+  - name: 02_shop
+    config:
+      docs:
+        show: false
+  - name: 03_payments
+    config:
+      docs:
+        show: false
+  - name: 04_erp
+    config:
+      docs:
+        show: false
+  - name: 05_marketing_web_ecb
+    config:
+      docs:
+        show: false
+  - name: core_checks
+    config:
+      docs:
+        show: false
+  - name: ecb_api_comparison
+    config:
+      docs:
+        show: false
+  - name: finance_checks
+    config:
+      docs:
+        show: false
+  - name: int_ecb__fx_rates_daily_checks
+    config:
+      docs:
+        show: false
+  - name: int_erp__invoices_cleaned_checks
+    config:
+      docs:
+        show: false
+  - name: int_erp__purchase_orders_cleaned_checks
+    config:
+      docs:
+        show: false
+  - name: int_erp__stock_movements_cleaned_checks
+    config:
+      docs:
+        show: false
+  - name: int_finance__order_reconciliation_checks
+    config:
+      docs:
+        show: false
+  - name: int_marketing__ad_spend_cleaned_checks
+    config:
+      docs:
+        show: false
+  - name: int_payments__events_cleaned_checks
+    config:
+      docs:
+        show: false
+  - name: int_shop__customers_cleaned_checks
+    config:
+      docs:
+        show: false
+  - name: int_shop__order_items_cleaned_checks
+    config:
+      docs:
+        show: false
+  - name: int_shop__orders_cleaned_checks
+    config:
+      docs:
+        show: false
+  - name: int_shop__products_cleaned
+    config:
+      docs:
+        show: false
+  - name: int_shop__returns_cleaned_checks
+    config:
+      docs:
+        show: false
+  - name: int_web__sessions_checks
+    config:
+      docs:
+        show: false
+  - name: reconciliation
+    config:
+      docs:
+        show: false
+  - name: stg_ecb__fx_rates
+    config:
+      docs:
+        show: false
+  - name: stg_erp__invoices
+    config:
+      docs:
+        show: false
+  - name: stg_erp__purchase_orders
+    config:
+      docs:
+        show: false
+  - name: stg_erp__stock_movements
+    config:
+      docs:
+        show: false
+  - name: stg_marketing__ad_campaigns
+    config:
+      docs:
+        show: false
+  - name: stg_payments__events
+    config:
+      docs:
+        show: false
+  - name: stg_shop__customers
+    config:
+      docs:
+        show: false
+  - name: stg_shop__order_items
+    config:
+      docs:
+        show: false
+  - name: stg_shop__orders
+    config:
+      docs:
+        show: false
+  - name: stg_shop__products
+    config:
+      docs:
+        show: false
+  - name: stg_shop__returns
+    config:
+      docs:
+        show: false
+  - name: stg_web__events
+    config:
+      docs:
+        show: false
+  - name: team_checks
+    config:
+      docs:
+        show: false

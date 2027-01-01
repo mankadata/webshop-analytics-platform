@@ -19,29 +19,59 @@ downstream
 [find and understand the data](https://docs.getdbt.com/docs/build/documentation) that is
 built for them.
 
-In dbt, documentation is written next to the code, in the same YAML files as the tests, and
-it is reviewed and versioned in git like the code itself. A separate wiki page or spreadsheet
-gets out of date the day after it is written. A description that sits next to the column it
-describes is much more likely to be updated when the column changes.
+Good documentation pays off in two ways. It makes the data self-service: people can answer
+their own questions about a table without asking the person who built it. And it makes
+onboarding faster: a new colleague can read how the warehouse works instead of learning it
+from a dozen conversations.
+
+In dbt, this is done as **documentation as code**. The descriptions are written in the same
+YAML files as the sources, models and tests, so they are stored and versioned in git with
+the code. When a column changes, its description changes in the same commit, and a reviewer
+sees both together in the same pull request. A separate wiki page or spreadsheet gets out of
+date the day after it is written; a description that sits next to the column it describes
+stays accurate.
 
 ## Result
 
 **[Browse the dbt docs](dbt-docs/)**: lineage graph, searchable data dictionary and the
 business rules, rebuilt by GitHub Actions (GitHub's built-in automation) on every change.
 
-| What | Where | Size |
-|---|---|---|
-| Data dictionary | column descriptions in the `*.yml` files, stored as database comments too | 547 of 547 columns |
-| Business logic documentation | doc blocks, shown in the model descriptions | 11 rules, 16 shared columns |
-| Source-to-target mapping | [mapping](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/docs/source_to_target_mapping.md) | 5 entities, raw column to mart column |
-| Data lineage | dbt docs lineage graph, ending in the 4 consumer groups of step 1 | 43 models |
-| Governance | layer and owner (`meta`), PII (personally identifiable information) tags and a test | 3 PII models, 17 PII columns, 0 in the marts |
+Most of this documentation is not a separate document. It lives inside the code, in the
+files dbt already needs, and dbt turns it into the website. This is why there is no single
+"data dictionary" file on GitHub: the dictionary is the sum of the descriptions next to every
+model, and the lineage is calculated from the SQL itself.
+
+| What | Where you read it | Where it lives on GitHub | Size |
+|---|---|---|---|
+| Data dictionary | [dbt docs](dbt-docs/), and as comments in the database | the `description` lines in the YAML file next to each layer, e.g. [`_core__models.yml`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/marts/core/_core__models.yml) for the marts and [`_sources.yml`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/staging/_sources.yml) for the raw tables; shared texts in [`_columns.md`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/docs/_columns.md) | 547 of 547 model columns, 136 of 136 raw columns |
+| Business rules | dbt docs, in the model descriptions | [`business_rules.md`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/docs/business_rules.md) | 11 rules |
+| Source-to-target mapping | GitHub | [`source_to_target_mapping.md`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/docs/source_to_target_mapping.md) | 5 entities, raw column to mart column |
+| Data lineage | dbt docs lineage graph, and the picture below | no file: dbt calculates it from every `ref()` and `source()` in the [models](https://github.com/mankadata/webshop-analytics-platform/tree/main/dbt/webshop_analytics/models); the consumers are in [`exposures.yml`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/exposures.yml) | 43 models, 14 sources, 4 consumer groups |
+| Governance | dbt docs, in the `meta` and `tags` of every model | owners and layers in [`dbt_project.yml`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/dbt_project.yml), PII (personally identifiable information) tags in the YAML files, the rule in [`assert_no_pii_in_marts.sql`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/tests/assert_no_pii_in_marts.sql) | 3 PII models, 17 PII columns, 0 in the marts |
+
+The report inventory and the KPI catalogue belong to step 1: the consumer groups are in
+[`exposures.yml`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/exposures.yml), the KPIs in
+[`kpi_definitions.md`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/docs/kpi_definitions.md).
 
 ## Data dictionary
 
 A data dictionary describes every table and every column: what it contains, in which unit,
 and what one row means. In this project it is not a separate document. Every model and every
 column has a `description` in its YAML file, and dbt turns these into a searchable website.
+
+A description is only useful if it says more than the name. `order_id: the order id` helps
+nobody. So every level answers its own questions:
+
+- **Sources** say where the data comes from and what each raw table contains, for example
+  *"Invoices and credit notes (Hungarian column names and numbers)"* for the ERP invoices,
+  and the raw columns explain the Hungarian names: `netto` is the *net amount, Hungarian
+  number format such as 298 818 or 42,97*.
+- **Models** say what the table represents, its grain (what one row stands for), who uses it
+  and the important assumptions, for example *"Calendar dimension. Grain: one row per day,
+  2025-01-01 to 2026-12-31"* for `dim_date`.
+- **Columns** give the business meaning, and the unit, format and valid values where they
+  matter, for example *"Amount paid by the customer (VAT included), EUR"* for
+  `paid_gross_eur`.
 
 Some columns appear in many models, such as `customer_key`, `order_date` or
 `marketing_channel`. Their description is written once, in a doc block, and every model
@@ -53,7 +83,9 @@ refers to it with `{{ doc() }}`:
 ```
 
 So a shared column has exactly one definition, wherever it appears. This is the same idea as
-a conformed dimension in step 8, applied to documentation.
+a conformed dimension in step 8, applied to documentation. A doc block is only used when the
+meaning really is the same everywhere. Two columns with the same name but a different meaning
+get their own descriptions, because one shared text would hide the difference.
 
 ### The descriptions are in the database too
 
@@ -73,6 +105,10 @@ models:
       relation: true      # table and view comments
       columns: true       # column comments
 ```
+
+The comments are written every time dbt creates or rebuilds a table or view, so they always
+match the latest descriptions. Not every data platform supports comments in the same way,
+but PostgreSQL and Amazon Redshift, the target platform of this project, both do.
 
 ## Business rules
 
@@ -121,6 +157,33 @@ covers five entities: orders, order items, customers, products and payments. It 
 by hand, because the dbt docs of dbt Core draw the lineage between models, not between single
 columns. For the most important columns, the mapping is the column-level lineage.
 
+## The documents in the repository
+
+Not everything fits into a column description. The longer documents live as Markdown files
+in [`models/docs/`](https://github.com/mankadata/webshop-analytics-platform/tree/main/dbt/webshop_analytics/models/docs),
+next to the models, so they are reviewed and versioned together with the code:
+
+| File | What it contains | Who it is for |
+|---|---|---|
+| [`kpi_definitions.md`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/docs/kpi_definitions.md) | the KPI catalogue of step 1: 24 KPIs, each with its formula, grain, source and owner | business users, report developers |
+| [`business_rules.md`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/docs/business_rules.md) | the 11 business rules, each with the rule, the reason and where it is applied | analysts, auditors, developers |
+| [`source_to_target_mapping.md`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/docs/source_to_target_mapping.md) | the path of the important columns from the raw export to the mart | auditors, new colleagues |
+| [`_columns.md`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/docs/_columns.md) | the 16 shared column descriptions used in many models | developers |
+| [`overview.md`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/docs/overview.md) | the start page of the dbt docs: how to use them, layers, governance | everyone who opens the dbt docs |
+
+The project has two README files as well. A README is the front door of a project: it
+describes the project itself, not the data. The
+[main README](https://github.com/mankadata/webshop-analytics-platform/blob/main/README.md) explains what the portfolio is, what it shows and
+how far it has got. The [dbt project README](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/README.md) is the
+technical one: the structure of the project, the naming conventions, the tests, and the
+commands to run it.
+
+The dbt docs are the searchable reference for every table and column. These files are the
+explanations around them: what the numbers mean for the business, and why they are
+calculated the way they are. The SQL queries of the profiling and exploration steps are kept
+on GitHub as well, in the `analyses/` folder, and are hidden from the dbt docs on purpose, so
+the docs show only what is actually built.
+
 ## Data lineage
 
 Data lineage is the path of the data from its source to the place where it is used: where it
@@ -130,6 +193,20 @@ comes from, how it is transformed and where it ends up
 In dbt the lineage does not have to be drawn by hand. Every model reads its inputs with
 `source()` or `ref()`, so dbt knows exactly which model depends on which, and the dbt docs
 draw the full graph, from the raw tables to the marts.
+
+The picture below is the lineage of one consumer group, the marketing team, taken from the
+dbt docs. Green boxes are the raw sources, blue boxes are the models and seeds, and the red
+box on the right is the exposure. Read it from left to right: everything the marketing
+report needs, from the raw exports through staging and intermediate to the two marts it
+reads, `fct_marketing_channel_monthly` and `fct_orders`.
+
+![Lineage of the marketing exposure in the dbt docs](assets/lineage-marketing.png)
+
+The whole project has more than 60 objects, so the complete graph is too dense to read as one
+picture. In the [dbt docs](dbt-docs/) it can be explored step by step: open the lineage
+graph with the blue button at the bottom right, clear the `--select` field and click
+*Update Graph* to see everything, or type a selection such as `+exposure:crm_customer_analysis`
+to see one consumer group, or `+fct_orders` to see everything a single mart is built from.
 
 The graph does not stop at the marts. The four consumer groups of step 1 are declared as
 **exposures**, so they appear at the end of the graph. An
@@ -180,11 +257,15 @@ is published at all.
 ## Learn more
 
 - [dbt docs: About documentation](https://docs.getdbt.com/docs/build/documentation)
+- [dbt docs: description property](https://docs.getdbt.com/reference/resource-properties/description)
+- [dbt docs: doc function](https://docs.getdbt.com/reference/dbt-jinja-functions/doc)
 - [dbt docs: persist_docs](https://docs.getdbt.com/reference/resource-configs/persist_docs)
+- [dbt docs: How we style our dbt projects](https://docs.getdbt.com/best-practices/how-we-style/0-how-we-style-our-dbt-projects)
 - [dbt docs: Add exposures to your DAG](https://docs.getdbt.com/docs/build/exposures)
 - [dbt docs: meta](https://docs.getdbt.com/reference/resource-configs/meta)
 - [dbt Labs: Understanding data lineage](https://www.getdbt.com/discover/understanding-data-lineage)
 - [dbt Labs: What is data lineage, and why do you need it?](https://www.getdbt.com/blog/what-is-data-lineage)
+- dbt Learn course: *Document your dbt project*
 - DAMA International: *DAMA-DMBOK, Data Management Body of Knowledge* (2nd edition), chapter on Data Governance
 
 ## Next

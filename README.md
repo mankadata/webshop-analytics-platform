@@ -68,7 +68,7 @@ flowchart LR
 | Build | Dimensional model (Kimball galaxy schema, conformed dimensions, bus matrix) | `models/marts`, site tab "8 Marts" | done |
 | Quality | Data quality with dbt data tests | `*.yml` files, [`tests/`](dbt/webshop_analytics/tests) (99 tests) | done |
 | Document & govern | Business logic documentation | [`models/docs/business_rules.md`](dbt/webshop_analytics/models/docs/business_rules.md), shown in the dbt docs | done |
-| Document & govern | Data dictionary | column descriptions for all 547 columns, also as database comments | done |
+| Document & govern | Data dictionary | column descriptions for all 547 model columns and 136 raw columns, also as database comments | done |
 | Document & govern | Data lineage | [dbt docs site](https://mankadata.github.io/webshop-analytics-platform/dbt-docs/) | done |
 | Document & govern | Governance: owners, layers, PII | `meta` and `tags`, test `assert_no_pii_in_marts` | done |
 | Automate & scale | CI with GitHub Actions | [`.github/workflows/pages.yml`](.github/workflows/pages.yml): builds, tests and publishes on every push | first version |
