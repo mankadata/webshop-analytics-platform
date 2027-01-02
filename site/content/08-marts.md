@@ -625,7 +625,10 @@ What do the marts say about the business? Here is what each team would find:
 | Operations | Stockout on 0.7 % of product-days. 94 products were negative at some point, because sales are booked before the goods receipt. |
 | CRM | 75 % of buyers come back and bring 93 % of revenue. Champions are 12 % of customers and 38 % of revenue; 734 customers (769 k EUR) are at risk. Retention is ~20 % after 1, 3 and 6 months. |
 
-## Near miss
+> **Privacy by design.** `dim_customers` holds no names, e-mails or phone numbers. Personal
+> data stays in the intermediate layer, and the marts carry only what the analysis needs.
+
+### Margin
 
 The first margin check showed **27.4 % in 2025, falling to 23.2 % in 2026**. That looks like a
 serious business problem, and somebody could easily have started a project to fix it. But the
@@ -635,9 +638,6 @@ their cost was 0.
 When I took the cost from the stock movements instead, the margin became **23.5 % and
 23.2 %**, which is stable. A test now guards it (step 9). So this was a data error that almost
 became a business decision.
-
-> **Privacy by design.** `dim_customers` holds no names, e-mails or phone numbers. Personal
-> data stays in the intermediate layer, and the marts carry only what the analysis needs.
 
 ## Learn more
 
