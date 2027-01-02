@@ -4,13 +4,16 @@
 
 ## Goal
 
-The Plan phase defines **what the warehouse has to deliver** before anything is built. (A data
+Before I build anything, I want to know **what the warehouse has to deliver**. A data
 warehouse is the central database that collects the data of every department for reporting
-and analysis.) It answers who
-uses the data, which decisions they make with it, and how every KPI (key performance indicator: a number that shows how well
-the business is doing, such as revenue or margin) is calculated. The
-result is a shared, written agreement between the business and the data team, the basis
-for every model, test and report that follows.
+and analysis. But collecting data is not a goal in itself. Somebody has to use it, and make
+decisions with it.
+
+So the Plan phase answers three questions. Who uses the data? Which decisions do they make
+with it? And how is every KPI calculated? (A KPI, key performance indicator, is a number
+that shows how well the business is doing, such as revenue or margin.) The result is a
+written agreement between the business and the data team. Every model, test and report in
+the later steps is built on it.
 
 ## Report inventory
 
@@ -23,7 +26,7 @@ which reports are still built by hand in spreadsheets.
 **Its purpose:** to know what has to be delivered, for whom, and in which order and to
 make sure that nothing important is lost or built twice.
 
-### Who uses the data
+### Consumers - Who uses the data
 
 Four consumer groups will read the warehouse, each with its own questions:
 
@@ -34,41 +37,60 @@ Four consumer groups will read the warehouse, each with its own questions:
 | Operations | Operations team | stock on hand, stockouts, supplier lead times | medium |
 | CRM | CRM team | customer segments, repeat buyers, retention | medium |
 
-**The report inventory as code.** In dbt (the open-source tool that builds, tests and documents
-the warehouse tables with SQL), each consumer group is an *exposure*: a declared
-downstream use of the models, with an owner and a maturity level. dbt can then run and test
-everything an exposure depends on (`dbt build --select +exposure:marketing_performance`),
-and the [lineage graph](dbt-docs/) (the map of which table is built from which) shows each
-consumer at the end, so a change to a model
-immediately shows whose report it affects. The inventory lives in
+Maturity shows how far each group is with its reporting today. Finance has the clearest
+definitions, because it has to: its numbers go into the official books.
+
+### The inventory as code
+
+An inventory in a spreadsheet is out of date as soon as somebody adds a new report. So I
+keep it in the code, where it changes together with the models.
+
+In dbt (the open-source tool that builds, tests and documents the warehouse tables with
+SQL), each consumer group is an *exposure*. An exposure is a declared downstream use of the
+models, with an owner and a maturity level. Once it is declared, dbt knows what each team
+depends on. It can rebuild and test everything one exposure needs with a single command:
+`dbt build --select +exposure:marketing_performance`. And the
+[lineage graph](dbt-docs/) (the map of which table is built from which) shows each consumer
+group at the very end. So when I change a model, I can see straight away whose report it
+affects, before that team notices it themselves.
+
+The inventory lives in
 [`models/exposures.yml`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/exposures.yml).
 
 ## KPI definitions
 
-A KPI definition fixes how a metric is calculated: its formula, its grain (what one row or one number stands
-for, for example one order or one day), the source it
-comes from and the team that owns it. Without it, every team calculates "revenue" or
-"customers" in its own way, and the same question gets several different answers, one of
-the most common reasons why the business stops trusting its reports.
+A KPI definition fixes how a metric is calculated: its formula, its grain (what one row or
+one number stands for, for example one order or one day), the source it comes from and the
+team that owns it.
 
-**Its purpose:** one agreed definition per KPI, written down once and used everywhere in
+Why does this need writing down? Because without it, every team calculates "revenue" or
+"customers" in its own way. Then the same question gets several different answers in the
+same meeting, and the business slowly stops trusting its reports. This is one of the most
+common reasons why that trust gets lost, and it is much harder to win back than to keep.
+
+**Its purpose** is one agreed definition per KPI, written down once and used everywhere: in
 the models, in the tests and in every report.
 
 All 24 KPIs of this project, from net revenue to retention, are in the
 [KPI catalogue](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/docs/kpi_definitions.md).
-Writing them down revealed two traps:
+Writing them down looked like the boring part. It turned out to be the part that caught two
+traps early:
 
-- **"Customer" means three numbers:** 5,106 registered, 4,405 ordered, 4,385 bought. Every
-  KPI has to say which one it uses, otherwise marketing and finance report different numbers
+- **"Customer" means three different numbers.** 5,106 people registered, 4,405 placed an
+  order and 4,385 actually bought something. Every KPI has to say which of the three it
+  uses. Otherwise marketing and finance both report "customers" and show different numbers
   for the same question.
-- **Email ROAS is 124 and misleading.** The newsletter costs almost nothing, so it wins any
-  ROAS ranking. The catalogue says: compare email on revenue, not on ROAS. And paid CAC is an
-  upper estimate, because app and phone orders cannot be linked to an ad.
+- **Email ROAS is 124, and it is misleading.** The newsletter costs almost nothing, so it
+  wins every ROAS ranking. *(If something looks too good to be true in a report, it usually
+  is.)* The catalogue therefore says: compare email on revenue, not on ROAS. And the CAC of
+  the paid channels is an upper estimate, because app and phone orders cannot be linked to
+  an ad.
 
 > **Why start with consumers and KPIs?** The model is built for questions. If the questions
-> and their definitions are not agreed first, the warehouse answers the wrong ones correctly.
+> and their definitions are not agreed first, the warehouse will answer the wrong questions,
+> and it will answer them very precisely.
 
-## How requirements become a model
+## Model - How requirements become a model
 
 The requirements are not only a list of wishes, they decide the shape of the warehouse.
 Ralph Kimball, the author of the best-known method for designing data warehouses, starts a
