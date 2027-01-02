@@ -1,116 +1,85 @@
-# WebShop Pro analytics platform
+# webshop_analytics: dbt project
 
-> [!WARNING]
-> **Work in progress!**
-> This is a personal learning and pet project that I build step by step, as my time and energy allow. <br>
-> I also have a dog, so this is a pet project in more than one sense, and the other pet has priority. <br>
+dbt project of the **WebShop Pro analytics platform**: it turns raw data from six source systems into a tested, documented galaxy of star schemas for four business teams.
+Overview, findings and build log: https://mankadata.github.io/webshop-analytics-platform/
 
-**Build log site:** https://mankadata.github.io/webshop-analytics-platform/ <br>
-**dbt docs (lineage and data dictionary):** https://mankadata.github.io/webshop-analytics-platform/dbt-docs/
+## Layers
 
-> [!NOTE]
-> At work we moved from an on-premises Oracle database to a modern cloud data warehouse, Amazon Redshift.<br>
-> Redshift's SQL is based on PostgreSQL, so this project uses PostgreSQL as a free, local stand-in. <br>
-> Almost everything I know I learned on the job, so some of my solutions may not be perfect and could be improved.
-> If you find a mistake or have a suggestion, feel free to contact me on [LinkedIn](https://www.linkedin.com/in/mmariann/). I am always happy to learn.<br>
-> What I bring is an enthusiastic attitude, I always try to learn something new and keep developing. 
-> That is the point of this project too, to learn and to grow my knowledge.
+| Layer | Medallion | Folder | Materialisation | Purpose |
+|---|---|---|---|---|
+| Staging | bronze | `models/staging/<source>/` | view | 1:1 with source tables: rename, cast, standardise. Nothing is dropped. |
+| Intermediate | silver | `models/intermediate/<source>/` | view | Business logic: deduplication, customer identity, currency conversion, quarantine flags, payment reconciliation. |
+| Marts | gold | `models/marts/<team>/` | table | Kimball star schemas (galaxy schema with conformed dimensions). No personal data. |
 
-## Technologies and why
+Sources: `shop` (customers, orders, order items, products, returns), `erp` (invoices, purchase orders, stock movements, suppliers), `payments`, `marketing` (ad campaigns), `web` (events), `ecb` (exchange rates).
 
-| Technology | Role | Why |
+Marts:
+
+| Folder | Consumers | Models |
 |---|---|---|
-| **PostgreSQL 16** | data warehouse | a free, local stand-in for Amazon Redshift, whose SQL is based on PostgreSQL; supports warehouse-style SQL (window functions, JSON, grants) |
-| **Docker Compose** | runs the database (and later Airflow) | the same environment on every machine and in CI, nothing installed by hand |
-| **dbt Core** | transformations, tests, documentation | the industry standard for analytics engineering: SQL models, dependency graph, built-in tests and lineage |
-| **Python** | source simulator, raw loader and ECB API ingestion | the usual language for ingestion; reads CSV, JSON and Hungarian-encoded files, and loads real exchange rates from the ECB Data Portal API |
-| **Apache Airflow** | daily orchestration | the most widely used scheduler; runs each layer in order and stops on failed tests |
-| **GitHub Actions** | CI and publishing | runs checks on every change and publishes the build log site |
-| **GitHub Codespaces + VS Code** | development environment | everything runs in the cloud and no installs or disk space on my own computer |
-| **Git + GitHub Pages** | version control and project site | every step is a reviewed commit, and the build log is public |
+| `core` | everyone (conformed dimensions + central facts) | dim_date, dim_month, dim_products, dim_suppliers, dim_customers, dim_channels, fct_orders, fct_order_items |
+| `finance` | Management & Finance | fct_monthly_revenue |
+| `marketing` | Marketing | fct_marketing_channel_monthly |
+| `operations` | Operations | fct_stock_daily |
+| `crm` | CRM | dim_customer_segments, fct_customer_cohorts |
 
-## Business context
+## Project structure
 
-> WebShop Pro is a fictional online retailer founded in 2025. The company, its processes and all of its data are simulated. 
-> It sells about 230 products in six categories to seven Central-European countries, in HUF and EUR. Its data lives in six systems: the shop database, a payment provider, an ERP, ad platforms, web analytics and ECB exchange rates.
-> Every team used its own spreadsheet, so "orders last month" had three different answers.
-
-This project builds the company's warehouse: one place where metrics are defined once and
-reconcile across systems. The marts layer answers four groups of questions:
-- **Management & finance:** net revenue, gross margin, payment reconciliation
-- **Marketing:** customer acquisition cost, ROAS, conversion by channel
-- **Operations:** stock on hand, stockouts, supplier lead times
-- **CRM:** customer segments, retention, repeat purchases
-
-## How it is built
-
-> First the raw exports of the six source systems are loaded into a PostgreSQL warehouse and profiled, because a model can only be designed well once the real data and its defects are known. 
-> The staging layer then gives every raw table clean names and correct types without dropping anything, so it stays a stable, one-to-one base for everything above it.
-> The intermediate (silver) layer does the real cleaning: deduplication, standardisation, currency conversion and quarantining of bad rows, because these steps need business rules and reference data.
-> The marts (gold) layer turns the result into a dimensional model of dimensions, facts and team marts that the business can trust, without personal data.
-> Finally, tests, documentation, orchestration and CI make the whole pipeline run every day and stop bad data before it reaches a report.
-
-```mermaid
-flowchart LR
-    SRC[6 source systems] --> RAW[(raw)] --> STG[(staging)] --> INT[(intermediate)] --> MRT[(marts)] --> BI[Reports]
+```
+models/
+  staging/        one folder per source + _sources.yml
+  intermediate/   one folder per source + _intermediate__models.yml
+  marts/          core, finance, marketing, operations, crm (+ _<folder>__models.yml)
+  docs/           doc blocks: shared columns, business rules, KPI catalogue, source-to-target mapping
+seeds/            reference data: country codes, product categories, UTM channel mapping
+tests/            singular tests (business rules)
+tests/generic/    generic tests (non_negative)
+macros/           generate_schema_name (clean schema names per layer)
+analyses/         exploration and check queries, by layer and source
 ```
 
-## What this project shows
+## Testing
 
-| Phase | Skill | Where to find it | Status |
-|---|---|---|---|
-| Plan | Report inventory | [`models/exposures.yml`](dbt/webshop_analytics/models/exposures.yml), 4 consumer groups | done |
-| Plan | Standardized KPI definitions | [`models/docs/kpi_definitions.md`](dbt/webshop_analytics/models/docs/kpi_definitions.md) | done |
-| Analyse | Data profiling | site tab "4 Data profiling" | done |
-| Analyse | Source-to-target mapping | [`models/docs/source_to_target_mapping.md`](dbt/webshop_analytics/models/docs/source_to_target_mapping.md) | done |
-| Build | API ingestion with Python | [`api_ingestion/ecb_rates.py`](api_ingestion/ecb_rates.py) | done |
-| Build | Silver and gold layers with dbt | [`models/intermediate`](dbt/webshop_analytics/models/intermediate), [`models/marts`](dbt/webshop_analytics/models/marts) | done |
-| Build | Dimensional model (Kimball galaxy schema, conformed dimensions, bus matrix) | `models/marts`, site tab "8 Marts" | done |
-| Quality | Data quality with dbt data tests | `*.yml` files, [`tests/`](dbt/webshop_analytics/tests) (99 tests) | done |
-| Document & govern | Business logic documentation | [`models/docs/business_rules.md`](dbt/webshop_analytics/models/docs/business_rules.md), shown in the dbt docs | done |
-| Document & govern | Data dictionary | column descriptions for all 547 model columns and 136 raw columns, also as database comments | done |
-| Document & govern | Data lineage | [dbt docs site](https://mankadata.github.io/webshop-analytics-platform/dbt-docs/) | done |
-| Document & govern | Governance: owners, layers, PII | `meta` and `tags`, test `assert_no_pii_in_marts` | done |
-| Automate & scale | CI with GitHub Actions | [`.github/workflows/pages.yml`](.github/workflows/pages.yml): builds, tests and publishes on every push | first version |
+- **Schema tests** in the yml files: unique / not_null keys, grain tests, accepted_values, relationships between facts and dimensions.
+- **Generic test**: `non_negative` (amounts, costs, quantities).
+- **Singular tests**: VAT rate per country, order lines add up to orders, payment reconciliation share, gross margin range, negative stock, delivery after order, no personal data in the marts, data freshness.
+- **Error vs warning**: data that would produce wrong numbers fails the build; known, explained data issues only warn.
 
-## Progress
+Current result: 99 tests: 96 pass, 3 warnings, 0 errors.
 
-| Phase | Step | Topic | Status |
-|---|---|---|---|
-| Plan | 1 | Requirements: report inventory and KPI definitions | done |
-| Foundation | 2 | Setup: warehouse and dbt project | done |
-| Analyse | 3 | Data sources: raw data and source declarations | done |
-| Analyse | 4 | Data profiling: what the raw data looks like | done |
-| Build | 5 | Staging models | done |
-| Build | 6 | Intermediate: cleaning, deduplication, reconciliation | done |
-| Build | 7 | Own Python ingestion from the ECB API | done |
-| Build | 8 | Marts: dimensions, facts, business marts | done |
-| Quality | 9 | Data quality tests: schema and custom tests | done |
-| Document & govern | 10 | Data dictionary, lineage and data governance | done |
-| Automate & scale | 11 | Incremental models, snapshots, macros | planned |
-| Automate & scale | 12 | Orchestration (Airflow) and CI (GitHub Actions) | planned |
-| - | 13 | Dashboards and reports | absolutely not! I love dashboards, but this project is big enough without them. Sorry, not sorry. |
+## How to run
 
-## Acknowledgements
+Requirements: the Postgres container from the repo root (`docker compose up -d --wait`) and the Python packages from `requirements.txt`.
 
-- **Data:** all data is synthetic. It is generated by a deterministic Python simulator
-  (`ingestion/`), so there are no real customers or transactions. The simulator plays the
-  role of the data engineering team.
-- **AI-assisted development:** this project is built with Claude as a pair
-  programmer. This is also how I work at my job. Claude helps me, reviews my SQL, dbt
-  models, YAML and documentation, and suggests what I could improve, always with a source,
-  so I can check the recommendation myself.
-  It speeds up my learning and brings in perspectives I would not have thought of.
-  **The control stays in my hands:** I set the scope and the business rules, carry out every
-  step myself, check every result against the data and commit each step. This is how I make
-  sure the work is really accurate, because in the end I am the one responsible for all of
-  it. 
+```bash
+cd dbt/webshop_analytics
+dbt seed           # reference data
+dbt build          # models + tests in dependency order
+dbt docs generate  # documentation and lineage graph
+```
 
-## License
+Useful selections:
 
-You are welcome to read this code. Please do not copy, redistribute or reuse substantial parts of it without permission. The code is provided
-"as is", without warranty of any kind, and I accept no liability for its use.
+```bash
+dbt build --select marts.core          # one folder
+dbt run --select fct_orders+           # a model and everything downstream
+dbt test --select test_type:singular   # business rule tests only
+```
 
-© mankadata <br>
-**Mariann M.** · [LinkedIn](https://www.linkedin.com/in/mmariann/) <br>
-Budapest, Hungary
+## Conventions
+
+- Model names: `stg_<source>__<entity>`, `int_<source>__<entity>_<verb>`, `dim_<entity>`, `fct_<entity>`.
+- Every mart states its grain in its description and has a grain test.
+- Amounts are in EUR and end in `_eur`. Booleans start with `is_` / `has_`.
+- SQL in lowercase, CTEs instead of subqueries, comments in English.
+
+## Why Postgres?
+
+## Documentation and governance
+
+- **dbt docs:** https://mankadata.github.io/webshop-analytics-platform/dbt-docs/, generated by GitHub Actions on every push.
+- **Doc blocks** in `models/docs/`: shared column descriptions, business rules, the dbt docs landing page.
+- **KPI catalogue** (`kpi_definitions.md`) and **source-to-target mapping** (`source_to_target_mapping.md`), also in `models/docs/`.
+- **Exposures** (`models/exposures.yml`): the four consumer groups and the marts they use.
+- **Meta and tags:** every model has a layer and an owner (`meta`). Folders are the primary selectors, tags are only used for exceptions that cut across folders: personal data is tagged `pii`, and the test `assert_no_pii_in_marts` keeps it out of the marts ([dbt Labs: how we structure our dbt projects](https://docs.getdbt.com/best-practices/how-we-structure/5-the-rest-of-the-project)).
+- **persist_docs:** all descriptions are also stored as table and column comments in the database.

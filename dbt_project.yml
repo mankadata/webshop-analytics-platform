@@ -1,0 +1,52 @@
+name: webshop_analytics             # project name; must match the key under "models:" below
+version: "1.0.0"                    # our own version number for the project
+config-version: 2                   # format version of this file (always 2 today)
+profile: webshop_analytics          # which profile in profiles.yml holds the connection
+
+# Where dbt looks for each kind of file
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+clean-targets: ["target", "dbt_packages"]   # folders deleted by `dbt clean`
+
+# Layers follow the dbt convention. Medallion equivalents in brackets:
+#   staging      (bronze): one model per source table; rename, cast, nothing dropped
+#   intermediate (silver): clean, deduplicate, join, apply business rules
+#   marts        (gold)   - business-ready dimensions, facts and reports
+
+
+# Folders are the primary selectors (dbt build --select marts.finance).
+# Tags are only used for exceptions that cut across folders, e.g. pii.
+models:
+  webshop_analytics:
+    +persist_docs:                  # write the yml descriptions into the database
+      relation: true                #   table / view comment
+      columns: true                 #   column comments
+    staging:
+      +schema: staging
+      +materialized: view
+      +meta: {layer: staging, owner: analytics_engineering}
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+      +meta: {layer: intermediate, owner: analytics_engineering}
+    marts:
+      +schema: marts
+      +materialized: table
+      +meta: {layer: marts}
+      core:
+        +meta: {owner: analytics_engineering, consumers: all_teams}
+      finance:
+        +meta: {owner: finance_team}
+      marketing:
+        +meta: {owner: marketing_team}
+      operations:
+        +meta: {owner: operations_team}
+      crm:
+        +meta: {owner: crm_team}
+seeds:
+  webshop_analytics:
+    +schema: seeds                  # reference lists live in their own schema
