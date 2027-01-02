@@ -5,21 +5,24 @@
 ## Goal
 
 Business-ready tables for the four teams, built as physical tables in the `marts` schema.
-Every metric is defined once, so finance, marketing, operations and CRM get the same answer.
+Every metric is defined once, so finance, marketing, operations and CRM all get the same
+answer to the same question. This is the layer people actually use, so everything before it
+was preparation for this step.
 
-## Dimensional modelling in brief
+## Basics
 
-The marts follow Kimball's dimensional modelling. Before the model of this project, this
-section explains the main ideas it is built on.
+The marts follow Kimball's dimensional modelling. Before I show the model of this project,
+this section explains the main ideas it is built on. If you already know Kimball well, feel
+free to jump to the Model section below. *(I won't be offended.)*
 
-### Facts, dimensions and grain
+### Facts and dimensions
 
-Kimball divides the world of a business into two kinds of data: measurements, which are
-usually numbers and are taken again and again, and the context around them, the who, what,
-where, when, why and how
+Kimball divides the data of a business into two kinds. The first kind is measurements: they
+are usually numbers, and they are taken again and again. The second kind is the context around
+them: the who, what, where, when, why and how
 ([Kimball Group: Fact tables and dimension tables](https://www.kimballgroup.com/2003/01/fact-tables-and-dimension-tables/),
 [Star schemas and OLAP cubes](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/data-warehouse-architecture/star-schema/)).
-The measurements are the facts, the context is the dimensions.
+The measurements are the facts, and the context is the dimensions.
 
 > **Why is orders a fact and customers a dimension?** A fact is a measurement of something
 > that *happened* in a business process: an order, a payment, a stock movement. It has
@@ -28,11 +31,11 @@ The measurements are the facts, the context is the dimensions.
 > group by. Quick test: "Is it a measurement?" -> fact. "Do I filter or group by it?" ->
 > dimension.
 
-The quick test is a good start, but two popular shortcuts are only partly true: "a fact never
+The quick test is a good start. But two popular shortcuts are only partly true: "a fact never
 changes later" and "if I can sum it, it is a fact". Kimball's own vocabulary shows why, with
 two sets of three categories.
 
-#### Three types of fact table
+### Fact types
 
 Kimball found that every fact table belongs to one of three types: transaction, periodic
 snapshot or accumulating snapshot
@@ -45,21 +48,23 @@ snapshot or accumulating snapshot
 | Accumulating snapshot | one process from start to end, such as an order or a loan application | yes, it is updated at every step | `fct_orders` works in a similar way: one row per order with its current status (the highest business step it has reached), so the row changes when the order is shipped, delivered or returned |
 
 So "a fact never changes later" is only true for transaction facts. An accumulating snapshot
-is updated on purpose: it has a date for each milestone of a short process, and the row is
+is updated on purpose. It has a date for each milestone of a short process, and the row is
 revisited every time the process moves on
 ([The Data Warehouse Toolkit, glossary](https://www.oreilly.com/library/view/the-data-warehouse/9780471200246/go01.html)).
 
-`fct_orders` is a simple version of this: it keeps the current status, but not yet a separate
+`fct_orders` is a simple version of this. It keeps the current status, but not yet a separate
 date for every milestone (paid, shipped, delivered). Adding those dates would make it a full
 accumulating snapshot.
 
-#### Three kinds of additivity
+### Additivity
 
-Kimball also sorts the numbers in a fact table into three groups. Additive facts can be summed
-across every dimension. Semi-additive facts can be summed across some dimensions but not all:
-balances are the typical example, because they add up across everything except time.
-Non-additive facts, such as ratios, cannot be summed at all
-([Kimball Group: Additive, semi-additive, and non-additive facts](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/additive-semi-additive-non-additive-fact/)).
+Kimball also sorts the numbers in a fact table into three groups
+([Kimball Group: Additive, semi-additive, and non-additive facts](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/additive-semi-additive-non-additive-fact/)):
+
+- **Additive** facts can be summed across every dimension.
+- **Semi-additive** facts can be summed across some dimensions, but not all. Balances are the
+  typical example: they add up across everything except time.
+- **Non-additive** facts, such as ratios, cannot be summed at all.
 
 | Kind | Can be summed | In this project |
 |---|---|---|
@@ -67,20 +72,25 @@ Non-additive facts, such as ratios, cannot be summed at all
 | Semi-additive | across some dimensions, but not across time | `stock_on_hand` in `fct_stock_daily`: the stock of all products today can be added up, but 10 units on Monday and 10 units on Tuesday are not 20 units. Across time it needs the last value or an average. |
 | Non-additive | not at all | `retention_rate`, `roas`, `cac_eur`, `conversion_rate`, `avg_order_value_eur`, and `unique_customers` in `fct_monthly_revenue`, because the same customer can buy in two months and would be counted twice |
 
-The non-additive measures are why the marts always store the parts next to the result:
-`spend_eur` and `new_customers` next to `cac_eur`, `cohort_customers` and `active_customers`
-next to `retention_rate`, `sessions` and `sessions_with_purchase` next to `conversion_rate`.
-This is Kimball's own advice: store the additive parts, sum them first, and calculate the
-ratio only at the end
+The non-additive measures are the reason why the marts always store the parts next to the
+result: `spend_eur` and `new_customers` next to `cac_eur`, `cohort_customers` and
+`active_customers` next to `retention_rate`, and `sessions` and `sessions_with_purchase` next
+to `conversion_rate`. This is Kimball's own advice: store the additive parts, sum them first,
+and calculate the ratio only at the end
 ([Kimball Group](https://www.kimballgroup.com/?p=19197)).
 
-So a CAC for a whole year is total spend divided by total new customers, never the average
-of twelve monthly CACs.
+So a CAC for a whole year is the total spend divided by the total number of new customers. It
+is never the average of twelve monthly CACs. *(This is one of those mistakes that looks
+completely fine in a report, until someone does the maths.)*
 
-In Power BI, the same categories decide how a measure is written. A semi-additive measure such
-as `stock_on_hand` needs a DAX (the formula language of Power BI) function that picks one value in time, for example
-`LASTNONBLANK` or `CLOSINGBALANCEMONTH`, instead of a simple `SUM` over the days. A
-non-additive measure such as CAC or ROAS is calculated from its parts with `DIVIDE`
+### In Power BI
+
+As a Power BI developer, I meet these categories every day, because they decide how a measure
+is written in DAX (the formula language of Power BI).
+
+A semi-additive measure such as `stock_on_hand` needs a DAX function that picks one value in
+time, for example `LASTNONBLANK` or `CLOSINGBALANCEMONTH`, instead of a simple `SUM` over the
+days. A non-additive measure such as CAC or ROAS is calculated from its parts with `DIVIDE`
 (total spend divided by total new customers), instead of averaging the monthly values with
 `AVERAGE`. Microsoft's guidance for fact tables uses the same three types:
 [Dimensional modeling in Microsoft Fabric Warehouse: Fact tables](https://learn.microsoft.com/en-us/fabric/data-warehouse/dimensional-modeling-fact-tables).
@@ -89,43 +99,39 @@ non-additive measure such as CAC or ROAS is calculated from its parts with `DIVI
 > "one row per product and day". Mixing grains in one table is the most common cause of
 > double-counted revenue.
 
+### Shapes
+
 Dimensional models come in three common shapes. The names describe what the model looks like
 on a diagram, and each shape solves a different problem.
 
-### Star schema
-
-A star schema has one fact table in the middle and its dimension tables around it, like the
-points of a star. Every dimension joins directly to the fact, so any question needs only one
-join per dimension. The dimensions are denormalized: a product table holds the product name,
-its category and its brand in one row, even if the same category name is repeated on many
-rows ([dbt docs: Dimensional modeling](https://docs.getdbt.com/terms/dimensional-modeling)).
-
+**Star schema.** One fact table sits in the middle, and its dimension tables sit around it,
+like the points of a star. Every dimension joins directly to the fact, so any question needs
+only one join per dimension. The dimensions are denormalized: a product table holds the
+product name, its category and its brand in one row, even if the same category name is
+repeated on many rows ([dbt docs: Dimensional modeling](https://docs.getdbt.com/terms/dimensional-modeling)).
 This is the simplest shape, and the easiest one for business users and BI tools to work with.
 
-### Snowflake schema
-
-A snowflake schema is a star where some dimensions are split into further tables. Instead of
-keeping the category in the product table, the product points to a separate category table,
-and the category might point to a department table. The dimensions are normalized, so every
-piece of information is stored only once, but a question needs more joins to reach it. The
-[dbt glossary](https://docs.getdbt.com/terms/dimensional-modeling) describes it as an extension
-of the star, where dimension tables link to other dimension tables.
+**Snowflake schema.** This is a star where some dimensions are split into further tables.
+Instead of keeping the category in the product table, the product points to a separate
+category table, and the category might point to a department table. The dimensions are
+normalized, so every piece of information is stored only once, but a question needs more
+joins to reach it. The [dbt glossary](https://docs.getdbt.com/terms/dimensional-modeling)
+describes it as an extension of the star, where dimension tables link to other dimension
+tables.
 
 A snowflake saves storage and keeps hierarchies in one place, but it is harder to read and
-slower to query. With modern columnar warehouses storage is cheap, so most teams only
-snowflake a dimension when there is a clear reason.
+slower to query. Storage is cheap in modern columnar warehouses, so most teams only snowflake
+a dimension when there is a clear reason.
 
-### Galaxy schema
-
-A galaxy schema, also called a fact constellation, has several fact tables that share the
+**Galaxy schema.** Also called a fact constellation, it has several fact tables that share the
 same dimensions. Each fact table is a star of its own, and the stars are connected through
-their conformed dimensions, for example separate sales and inventory facts that join to the
-same date and product dimensions
+their conformed dimensions. A typical example is a sales fact and an inventory fact that join
+to the same date and product dimensions
 ([Holistics docs: Galaxy schema](https://docs.holistics.io/docs/modeling/modeling-patterns/galaxy-schema),
 [Teradata: What is a star schema?](https://www.teradata.com/insights/data-architecture/what-is-a-star-schema)).
 
-So a galaxy is not a replacement for the star. It is what a dimensional model looks like when
-it covers more than one business process. dbt Labs does not use the word galaxy, but its guides
+So a galaxy does not replace the star. It is what a dimensional model looks like when it
+covers more than one business process. dbt Labs does not use the word galaxy, but its guides
 on dimensional modelling build on the same Kimball idea, the conformed dimension (see Learn
 more).
 
@@ -142,17 +148,18 @@ once and used by every fact that needs it. Kimball defines it like this:
 >
 > ([Kimball Group: The bus architecture](https://www.kimballgroup.com/?p=19451))
 
-In this project this means that `dim_date`, `dim_customers` or `dim_products` exist only once, in
-the `core` folder, and every fact that needs them joins to the same table. March 2026 is the
-same month for finance, marketing and operations, and a customer is the same customer in a CRM
-report and in a finance report.
+In this project it means that `dim_date`, `dim_customers` or `dim_products` exist only once,
+in the `core` folder, and every fact that needs them joins to the same table. March 2026 is
+the same month for finance, marketing and operations. And a customer is the same customer in
+a CRM report and in a finance report.
 
 > **Why one set of conformed dimensions and not one star per team?** If marketing and finance
 > had their own customer table, the same customer could look different in their reports, and
 > the company would be back to "three answers to one question". The conformed dimensions live
-> in the `core` folder; team folders only aggregate on top of them (Kimball's bus architecture).
+> in the `core` folder, and the team folders only aggregate on top of them (Kimball's bus
+> architecture).
 
-### Star, snowflake and galaxy compared
+### Comparison
 
 | | Star | Snowflake | Galaxy |
 |---|---|---|---|
@@ -163,13 +170,15 @@ report and in a finance report.
 | Weakness | some repeated values in dimensions | harder to read, slower to query | more tables to design and keep consistent |
 | In this project | every fact is a clean star | none (the one branch was removed, see below) | the whole model |
 
-## The model in this project
+## Model
 
 The marts form a galaxy schema: six fact tables (light blue), one for each business process
 and grain, built on one set of conformed dimensions (green). The grey frames group the two
-kinds of table. `dim_customer_segments` is the only dimension outside the core: it belongs to
-the CRM team and adds the RFM segment to every customer (a segment based on how recently, how often and how much
-the customer buys).
+kinds of table.
+
+`dim_customer_segments` is the only dimension outside the core. It belongs to the CRM team,
+and it adds the RFM segment to every customer. RFM stands for recency, frequency and monetary
+value: a segment based on how recently, how often and how much the customer buys.
 
 ```mermaid
 flowchart LR
@@ -217,17 +226,23 @@ flowchart LR
     style CONF fill:#f1f1f1,stroke:#b5b5b5
 ```
 
-### One star per business process
+### Stars
 
-The webshop has several business processes, and each one has its own grain: an order, an
-order line, a product on a day, a month, a channel in a month, a customer cohort (the customers who bought for the first time in the same
-month). Putting all
-of them into one fact table would mix these grains, and mixed grains are how revenue gets
-counted twice. So every process gets its own fact table, and each fact with its dimensions is
-a star.
+The webshop has several business processes, and each one has its own grain:
+
+- an order,
+- an order line,
+- a product on a day,
+- a month,
+- a channel in a month,
+- a customer cohort (the customers who bought for the first time in the same month).
+
+If I put all of them into one fact table, the grains would be mixed, and mixed grains are how
+revenue gets counted twice. So every process gets its own fact table, and each fact with its
+dimensions is a star.
 
 The diagram below draws each star in its own grey frame. A dimension with the same name in two
-frames is the same physical table: `dim_date` in the orders star and in the inventory star is
+frames is the same physical table. `dim_date` in the orders star and in the inventory star is
 one table, used twice. This is exactly what makes it a conformed dimension.
 
 ```mermaid
@@ -278,9 +293,11 @@ flowchart TB
     style RET fill:#f1f1f1,stroke:#b5b5b5
 ```
 
+### My mistake
+
 When I drew the finished tables as a diagram, I noticed a mistake in my first version of the
 model. The stock fact reached the supplier only through the product: `fct_stock_daily` joined
-`dim_products`, and `dim_products` joined `dim_suppliers`. A dimension joining another
+`dim_products`, and `dim_products` joined `dim_suppliers`. A dimension that joins another
 dimension is a snowflake (yellow below), so the inventory star was not a clean star.
 
 ```mermaid
@@ -304,37 +321,43 @@ flowchart TB
     style AFTER fill:#f1f1f1,stroke:#b5b5b5
 ```
 
-I corrected it: the stock fact now carries the `supplier_code` itself, so `dim_suppliers`
-joins the fact directly, and a test (`relationships` to `dim_suppliers`) checks that every
-key exists. The product table still shows the supplier as a plain attribute, for anyone who
-only looks at products.
+I corrected it. The stock fact now carries the `supplier_code` itself, so `dim_suppliers`
+joins the fact directly, and a test (`relationships` to `dim_suppliers`) checks that every key
+exists. The product table still shows the supplier as a plain attribute, for anyone who only
+looks at products.
 
-The star is the better choice here because the marts are read by Power BI. In a snowflake, a
-filter has to travel from one dimension through another before it reaches the fact, so a
-supplier slicer (a filter control on a report page) would filter the stock only through the product table. This makes the
-relationships harder to follow and the measures harder to check. In a star, every dimension
-is one step away from the fact, so every filter works the same, simple way.
+Why is the star the better choice here? Because the marts are read by Power BI. In a
+snowflake, a filter has to travel from one dimension through another before it reaches the
+fact. So a supplier slicer (a filter control on a report page) would filter the stock only
+through the product table. This makes the relationships harder to follow, and the measures
+harder to check. In a star, every dimension is one step away from the fact, so every filter
+works in the same, simple way.
 
 This is a learning project, and I think it is fine to make mistakes in it and learn from
-them. So the model contains later changes and experiments, and it is not perfect, but every
+them. So the model contains later changes and experiments, and it is not perfect. But every
 change is documented, together with the reason behind it.
 
-### Monthly facts and the month dimension
+### Months
 
 Three facts have a monthly grain: `fct_monthly_revenue`, `fct_marketing_channel_monthly` and
 `fct_customer_cohorts`. They are monthly on purpose, because the KPI catalogue of step 1
-defines these numbers per month. Finance closes and reports its revenue by month, marketing
-plans its budget and judges ROAS and CAC by month, and retention is measured in months since
-the first order. On a single day there are only a handful of new customers per channel, so a
-daily CAC would jump up and down and say little. The daily detail is not lost: orders are
+defines these numbers per month:
+
+- **Finance** closes and reports its revenue by month.
+- **Marketing** plans its budget and judges ROAS and CAC by month.
+- **CRM** measures retention in months since the first order.
+
+On a single day there are only a handful of new customers per channel, so a daily CAC would
+jump up and down, and it would say very little. The daily detail is not lost: orders are
 available per day in `fct_orders`, and ad spend per day in the intermediate layer.
 
-A monthly row cannot join to a calendar that has one row per day, because one month matches
-about thirty days. Kimball has a ready answer for this, the shrunken rollup dimension: a
-smaller version of a dimension, cut from the base dimension at a higher level. It is still a
-conformed dimension, and Kimball says it is needed whenever an aggregate fact table is built
-([Kimball Group: Shrunken rollup dimensions](https://www.kimballgroup.com/?p=19270)). His own
-example is exactly this case: a month dimension as a shrunken version of the date dimension
+But a monthly row cannot join to a calendar that has one row per day, because one month
+matches about thirty days. Kimball has a ready answer for this: the shrunken rollup dimension.
+It is a smaller version of a dimension, cut from the base dimension at a higher level. It is
+still a conformed dimension, and Kimball says it is needed whenever an aggregate fact table is
+built ([Kimball Group: Shrunken rollup dimensions](https://www.kimballgroup.com/?p=19270)). His
+own example is exactly this case: a month dimension as a shrunken version of the date
+dimension
 ([Design Tip #137](https://www.kimballgroup.com/2011/08/design-tip-137-creating-and-managing-shrunken-dimensions/)).
 
 So the project has a `dim_month` table, with one row per month. It is built from `dim_date`
@@ -343,13 +366,17 @@ and it is a conformed dimension too. The three monthly facts join to it on
 `first_day_of_month`, and the relationship also works in Power BI. A test checks that every
 month in `dim_date` exists in `dim_month`, so the two calendars can never drift apart.
 
-### The finished tables
+### Tables
 
-The diagram shows every mart with its keys and its most important columns. **PK** is the
-primary key (the column or columns that identify one row), **FK** is a foreign key (a column
-that points to a dimension). A line with one bar on one end and a fork on the other means
-"one to many": one date has many orders, one product has many order lines. The full list of
-columns is in the [dbt docs](https://mankadata.github.io/webshop-analytics-platform/dbt-docs/).
+The diagram shows every mart with its keys and its most important columns.
+
+- **PK** is the primary key: the column or columns that identify one row.
+- **FK** is a foreign key: a column that points to a dimension.
+- A line with one bar on one end and a fork on the other means "one to many": one date has
+  many orders, one product has many order lines.
+
+The full list of columns is in the
+[dbt docs](https://mankadata.github.io/webshop-analytics-platform/dbt-docs/).
 
 ```mermaid
 erDiagram
@@ -471,30 +498,33 @@ erDiagram
     }
 ```
 
-A few things the diagram makes visible:
+A few things become visible in the diagram:
 
-- **The order facts have two grains.** `fct_orders` has one row per order, `fct_order_items`
-  one row per order line, and every line belongs to exactly one order. Revenue by product is
-  read from the lines, revenue by customer or channel from the orders.
+- **The order facts have two grains.** `fct_orders` has one row per order, and
+  `fct_order_items` one row per order line. Every line belongs to exactly one order. Revenue
+  by product is read from the lines, and revenue by customer or channel from the orders.
 - **Some keys have two or three columns.** The stock fact has one row per product and day, so
-  the product and the date together identify a row. The monthly facts work the same way with
+  the product and the date together identify a row. The monthly facts work the same way, with
   the month and the channel (and the country for revenue).
 - **Every foreign key points to a dimension, never to another dimension.** This is what makes
   each star clean, and dbt tests check every one of these relationships in each build.
 - **The CRM tables work at two levels.** `dim_customer_segments` has one row per customer and
   joins the order facts on `customer_key`. `fct_customer_cohorts` is already aggregated to
-  cohort month and months since the first order, so it holds counts and rates, not customers.
+  cohort month and months since the first order, so it holds counts and rates, and no
+  customers.
 
-## Enterprise bus matrix
+## Bus matrix
 
 The galaxy diagram and the bus matrix describe the same model in two ways. The diagram is the
-picture: which tables exist and how they are joined. The bus matrix is Kimball's planning
-table: the business processes in the rows, the conformed dimensions in the columns, and a tick
-where a process uses a dimension. Kimball designs a warehouse with the bus matrix first, and the
-result of that design is a galaxy. So the matrix is not a second model, it is the plan of the
-galaxy above, written as a table.
+picture: which tables exist, and how they are joined. The bus matrix is Kimball's planning
+table: the business processes are the rows, the conformed dimensions are the columns, and a
+tick shows where a process uses a dimension.
 
-A tick means that the fact table holds the key of that dimension and a dbt test checks the
+Kimball designs a warehouse with the bus matrix first, and the result of that design is a
+galaxy. So the matrix is not a second model. It is the plan of the galaxy above, written as a
+table.
+
+A tick means that the fact table holds the key of that dimension, and a dbt test checks the
 relationship.
 
 | Fact (business process) | date | month | customers | segments | products | suppliers | channels | Team |
@@ -506,27 +536,30 @@ relationship.
 | `fct_marketing_channel_monthly` (marketing) | | ✅ | | | | | ✅ | marketing |
 | `fct_customer_cohorts` (retention) | | ✅ | | | | | | CRM |
 
-### Why a bus matrix
+### Reading it
 
 The bus matrix is Kimball's main planning tool for a warehouse with several business
-processes. It is a simple table: the business processes are the rows, the dimensions are the
-columns, and a tick shows which process uses which dimension
+processes
 ([Kimball Group: Enterprise data warehouse bus matrix](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/enterprise-data-warehouse-bus-matrix/)).
-It answers two questions at once.
+It answers two questions at once, depending on which way you read it.
 
-Read across a row, the matrix shows what one fact can be analysed by: stock can be analysed by
-date, product and supplier, but not by customer. Read down a column, it shows which facts use
-the same conformed dimension: `dim_date` is used by the three daily facts and `dim_month` by
-the three monthly ones, and `dim_customers` is used by both order facts, so a customer in a
-CRM report is the same customer as in a finance report.
+**Across a row**, it shows what one fact can be analysed by. Stock can be analysed by date,
+product and supplier, but not by customer.
+
+**Down a column**, it shows which facts use the same conformed dimension. `dim_date` is used
+by the three daily facts, and `dim_month` by the three monthly ones. `dim_customers` is used
+by both order facts, so a customer in a CRM report is the same customer as in a finance
+report.
 
 Kimball also uses the matrix to decide the order of the work, together with the business:
 teams should build one row of the matrix at a time.
 
-So in this project the matrix has three roles:
+### Its roles
+
+In this project the matrix has three roles:
 
 - **A design check.** Every cell is a decision. An empty cell means that the dimension does
-  not describe that process at its grain, not that it was forgotten.
+  not describe that process at its grain, and not that somebody forgot it.
 - **A communication tool.** A business user can read it without knowing SQL. Each row started
   as a team's question in the report inventory of step 1, so the matrix shows how those
   questions became tables.
@@ -534,12 +567,12 @@ So in this project the matrix has three roles:
   returns or customer service, becomes a new row that reuses the conformed dimensions that
   already exist, without rebuilding them.
 
-## From the warehouse to Power BI
+## Power BI
 
-The marts are where two platforms meet. dbt builds the tables in the warehouse, and Power BI
-reads them into its own semantic model (the data model inside Power BI), where it defines the relationships between the tables
-and calculates the measures. A good mart has to work on both sides of this border, and the
-two sides do not give exactly the same advice.
+The marts are where two platforms meet. dbt builds the tables in the warehouse. Power BI reads
+them into its own semantic model (the data model inside Power BI), where it defines the
+relationships between the tables and calculates the measures. A good mart has to work on both
+sides of this border, and the two sides don't give exactly the same advice.
 
 dbt Labs' own guide for marts recommends wide tables for projects without its Semantic Layer:
 
@@ -549,7 +582,7 @@ dbt Labs' own guide for marts recommends wide tables for projects without its Se
 > ([dbt docs: How we structure our dbt projects, Marts](https://docs.getdbt.com/best-practices/how-we-structure/4-marts))
 
 A wide table is easy to query with SQL: everything is in one place, and no joins are needed.
-Power BI works differently. Its engine is built around dimensions for filtering and grouping
+Power BI works differently. Its engine is built around dimensions for filtering and grouping,
 and facts for the numbers, and Microsoft recommends the star schema for it:
 
 > "As a data model for Power BI the star schema is highly recommended. A star schema is a
@@ -560,16 +593,19 @@ and facts for the numbers, and Microsoft recommends the star schema for it:
 The difference is easy to see in a report. With conformed dimensions, one slicer on
 `dim_date` or `dim_products` filters every fact on the page at the same time. With separate
 wide tables, each table needs its own date column and its own slicer, and the numbers on one
-page can easily disagree. DAX measures are also simpler when they always aggregate a fact and
-filter through a dimension.
+page can easily disagree with each other. DAX measures are also simpler when they always
+aggregate a fact and filter through a dimension.
 
-So the project follows both pieces of advice where each one fits. The core of the marts is a
+So the project follows both pieces of advice, each where it fits. The core of the marts is a
 galaxy of clean stars with six conformed dimensions, because the main consumers are Power BI
 reports. The monthly facts are ready-made, wider summaries that are also easy to query with
-SQL. As a Power BI developer, I know what the semantic model on the other side needs, so I
-design the marts for it instead of leaving the remodelling to every report.
+SQL. As a Power BI developer, I know what the semantic model on the other side needs. So I
+design the marts for it, instead of leaving the remodelling to every single report.
 
-## Definitions that matter
+## Definitions
+
+Some words sound simple, but they hide several different numbers. These are the ones that
+matter most:
 
 | Term | Count | Definition |
 |---|---:|---|
@@ -578,7 +614,9 @@ design the marts for it instead of leaving the remodelling to every report.
 | buyer | 4,385 | at least one paid and invoiced order |
 | net revenue | | ERP invoice net amount (without VAT) minus credit notes, in EUR at the order-day rate |
 
-## What the marts say
+## Results
+
+What do the marts say about the business? Here is what each team would find:
 
 | Team | Finding |
 |---|---|
@@ -587,15 +625,19 @@ design the marts for it instead of leaving the remodelling to every report.
 | Operations | Stockout on 0.7 % of product-days. 94 products were negative at some point, because sales are booked before the goods receipt. |
 | CRM | 75 % of buyers come back and bring 93 % of revenue. Champions are 12 % of customers and 38 % of revenue; 734 customers (769 k EUR) are at risk. Retention is ~20 % after 1, 3 and 6 months. |
 
-## A data error that almost became a business decision
+## Near miss
 
-The first margin check showed **27.4 % in 2025 falling to 23.2 % in 2026**. The cause was not
-the business: 23 products sold from the opening stock had no purchase order, so their cost was 0.
-Taking the cost from the stock movements instead, the margin is **23.5 % and 23.2 %**, which
-is stable. A test now guards it (step 9).
+The first margin check showed **27.4 % in 2025, falling to 23.2 % in 2026**. That looks like a
+serious business problem, and somebody could easily have started a project to fix it. But the
+cause was not the business. 23 products sold from the opening stock had no purchase order, so
+their cost was 0.
+
+When I took the cost from the stock movements instead, the margin became **23.5 % and
+23.2 %**, which is stable. A test now guards it (step 9). So this was a data error that almost
+became a business decision.
 
 > **Privacy by design.** `dim_customers` holds no names, e-mails or phone numbers. Personal
-> data stays in the intermediate layer; the marts carry only what analysis needs.
+> data stays in the intermediate layer, and the marts carry only what the analysis needs.
 
 ## Learn more
 
