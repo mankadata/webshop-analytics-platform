@@ -3,7 +3,6 @@
 *Phase: Document & govern · Step 10 of 12*
 
 ## Goal
-
 Make the warehouse understandable without reading the SQL. This means that every column is
 described, every business rule is written once, every mart column can be traced back to its
 source, and personal data is visibly kept out of the marts. The consumers, the KPI
@@ -64,8 +63,7 @@ The website itself is a ready-made template from dbt, called
 publishes the result here on GitHub Pages. Nothing runs on dbt's own servers. The site is
 made of static files, so it needs no server of its own, and dbt's documentation lists simple
 hosts for it, such as Amazon S3 or Netlify. The layout, including the three tabs in the
-sidebar, comes from the template. The Group tab is empty because the project does not use
-dbt groups.
+sidebar, comes from the template. The Group tab lists the five groups of the project: analytics engineering and the four business teams.
 
 The project runs on dbt Core (v1), so this site is the classic dbt Docs, which dbt now
 [marks as legacy](https://docs.getdbt.com/docs/build/view-documentation). I stayed on v1 for
@@ -475,6 +473,7 @@ the marts by mistake.
 - [`dbt_project.yml`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/dbt_project.yml): the layers and the owners in `meta`,
 - the `tags: [pii]` lines in the YAML files of the staging and intermediate models,
 - [`assert_no_pii_in_marts.sql`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/tests/assert_no_pii_in_marts.sql): the test that enforces the rule.
+- [`_groups.yml`](https://github.com/mankadata/webshop-analytics-platform/blob/main/dbt/webshop_analytics/models/_groups.yml): the five groups and their owners,
 
 ### Retention
 
@@ -600,13 +599,15 @@ dbt compares the columns and data types of the query with the ones declared in t
 and stops the build if they differ
 ([dbt docs: Model contracts](https://docs.getdbt.com/docs/mesh/govern/model-contracts)).
 So a renamed column can never silently break a Power BI report.
+In this project all 8 core marts have an enforced contract, with a data type for every one of their 108 columns.
 
 **Access and groups** work like rooms with doors. A group is a named set of models with an
 owner, and a model's access level says who may reference it: `private` (only its own
 group), `protected` (the whole project, the default) or `public`
 ([dbt docs: Model access](https://docs.getdbt.com/docs/mesh/govern/model-access)).
 Then a marketing model can no longer build on a finance model that was never meant to be
-shared.
+shared. In this project the staging models are private to the analytics engineering group, 
+the intermediate models are protected, because the team marts build on them, and all marts are public.
 
 
 ## Learn more
