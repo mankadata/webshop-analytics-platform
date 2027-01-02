@@ -66,7 +66,7 @@ team that owns it.
 Why does this need writing down? Because without it, every team calculates "revenue" or
 "customers" in its own way. Then the same question gets several different answers in the
 same meeting, and the business slowly stops trusting its reports. This is one of the most
-common reasons why that trust gets lost, and it is much harder to win back than to keep.
+common reasons why that trust gets lost.
 
 **Its purpose** is one agreed definition per KPI, written down once and used everywhere: in
 the models, in the tests and in every report.
