@@ -38,7 +38,7 @@ order by row_count desc;
 -- Fix in intermediate: see Q3 (status sequences) before deciding.
 
 --Check
----Status paths - the order of events per order
+---Status paths: the order of events per order
 select
     status_path,
     count(*)                    as order_count,
@@ -66,15 +66,15 @@ order by orders desc;
 
 -- Columns: orders = all orders with that payment method,
 --          orders_with_paid_event = orders that have a 'paid' status event.
--- Finding: Cash on delivery never has a 'paid' event - the customer pays the
+-- Finding: Cash on delivery never has a 'paid' event: the customer pays the
 --          courier. This is a business rule, not a data error. Card and PayPal miss
 --          the event only for a few orders (null status or still in progress).
---          Bank transfer: 425 orders without payment - probably never paid and
+--          Bank transfer: 425 orders without payment, probably never paid and
 --          cancelled (checked in Q5).
 -- Fix in intermediate: no 'paid' event for cash on delivery is not flagged.
 --          is_paid = paid event exists, or cash on delivery and delivered.
 
--- Q5: Bank transfer orders without a 'paid' event - what happened to them?
+-- Q5: Bank transfer orders without a 'paid' event: what happened to them?
 select
     status_path,
     count(*)                    as order_count,

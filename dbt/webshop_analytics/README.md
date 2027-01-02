@@ -1,4 +1,4 @@
-# webshop_analytics - dbt project
+# webshop_analytics: dbt project
 
 dbt project of the **WebShop Pro analytics platform**: it turns raw data from six source systems into a tested, documented galaxy of star schemas for four business teams.
 Overview, findings and build log: https://mankadata.github.io/webshop-analytics-platform/

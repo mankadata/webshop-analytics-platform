@@ -1,4 +1,4 @@
-# Source-to-target mapping - WebShop Pro
+# Source-to-target mapping: WebShop Pro
 
 Where every important mart column comes from, and what happens to it on the way.
 Read a row from left to right: **raw source -> staging -> intermediate -> mart**.

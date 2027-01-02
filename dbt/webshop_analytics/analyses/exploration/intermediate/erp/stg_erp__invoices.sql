@@ -66,7 +66,7 @@ group by 1, 2
 order by 1, 2;
 
 
--- Q3b: Romania - does the VAT rate change on a date?
+-- Q3b: Romania: does the VAT rate change on a date?
 select
     cast(replace(regexp_replace(vat_rate_raw, '[^0-9,]', '', 'g'), ',', '.') as numeric) as vat_rate,
     min(to_date(invoice_date_raw, 'YYYY.MM.DD.'))   as first_invoice,
@@ -112,7 +112,7 @@ order by 1, 2;
 -- Finding: No material VAT error. All differences are rounding (max 2 cents or
 --          1.56 Ft), probably VAT rounded per line and then summed. The profiling
 --          figure of 82 'gross is not net + VAT' came from comparing without a
---          rounding tolerance - corrected here.
+--          rounding tolerance: corrected here.
 -- Fix in intermediate: tolerance 0.05 EUR / 2 Ft; the difference is kept in
 --          vat_rounding_difference. Cross-system checks (invoice vs payment vs
 --          order) follow in the finance reconciliation.

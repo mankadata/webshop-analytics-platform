@@ -5,7 +5,7 @@ version: 2
 models:
   - name: fct_marketing_channel_monthly
     description: >
-      Marketing performance per month and channel - spend, sessions, conversion, orders,
+      Marketing performance per month and channel: spend, sessions, conversion, orders,
       new customers, ROAS and CAC. Grain: one row per month x marketing channel (every
       combination that appears in ad spend, web sessions or orders).
     data_tests:

@@ -16,7 +16,7 @@ from staging.stg_payments__events
 group by event_type
 order by row_count desc;
 
--- Finding: 272 webhook retries - the provider sent the same event again (DQ02).
+-- Finding: 272 webhook retries: the provider sent the same event again (DQ02).
 --          106 successful charges are test transactions (livemode = false, DQ10).
 --          994 refunds = 994 orders with returns. Failure codes appear only on
 --          failed charges. Order reference format: 'WS-100001' (WS- + order_id).
@@ -44,7 +44,7 @@ order by events desc;
 --          test events flagged with dq_issue 'test_transaction', is_valid = false.
 
 
--- Q3: amount_minor vs order total - what is the divisor per currency?
+-- Q3: amount_minor vs order total: what is the divisor per currency?
 with order_totals as (
     select
         o.order_id,

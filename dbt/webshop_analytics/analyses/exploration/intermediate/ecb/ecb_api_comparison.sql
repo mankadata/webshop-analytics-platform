@@ -9,7 +9,7 @@ from raw_ecb.fx_rates_live;
 -- simulated raw_ecb.fx_rates). The load is idempotent: running it twice keeps
 -- 974 rates for 487 business days (check 1).
 --
--- Finding (check 2): the simulated HUF rate follows the real trend - the forint
+-- Finding (check 2): the simulated HUF rate follows the real trend: the forint
 --          strengthened from about 412 to 385 per EUR in 2025 - but it is 2-7 %
 --          lower than the real rate every month (e.g. 2025-09: 364.39 simulated vs
 --          391.63 real, -7.0 %).

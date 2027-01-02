@@ -1,4 +1,4 @@
--- Staging: web analytics events. One row per delivered event - duplicates (DQ02) and
+-- Staging: web analytics events. One row per delivered event: duplicates (DQ02) and
 -- late arrivals (DQ12) included. Nested JSON flattened; UTM values kept as delivered (DQ11).
 with source as (
     select * from {{ source('web', 'events') }}

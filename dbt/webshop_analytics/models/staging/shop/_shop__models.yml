@@ -6,8 +6,8 @@ version: 2
 models:
   - name: stg_shop__customers
     description: >
-      Shop customer accounts as delivered. Grain: one row per customer version -
-      every profile change is a new row. Contains personal data; values that need
+      Shop customer accounts as delivered. Grain: one row per customer version.
+      Every profile change is a new row. Contains personal data; values that need
       real cleaning keep a `_raw` suffix and are standardised in
       `int_shop__customers_cleaned`.
     config: {tags: [pii]}
@@ -90,8 +90,8 @@ models:
 
   - name: stg_shop__order_items
     description: >
-      Order lines as delivered. Grain: one row per delivered copy of an order line -
-      duplicates (DQ02) and impossible values (DQ09) are still included.
+      Order lines as delivered. Grain: one row per delivered copy of an order line.
+      Duplicates (DQ02) and impossible values (DQ09) are still included.
     columns:
       - name: order_item_id
         description: Order line identifier.

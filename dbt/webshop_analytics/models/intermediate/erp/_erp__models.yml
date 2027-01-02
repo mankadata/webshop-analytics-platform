@@ -39,7 +39,7 @@ models:
 
   - name: int_erp__purchase_orders_cleaned
     description: >
-      One row per purchase order - latest status, order value from the lines, goods
+      One row per purchase order: latest status, order value from the lines, goods
       receipts from the stock movements and the supplier lead time.
     columns:
       - name: po_number
@@ -97,7 +97,7 @@ models:
       - name: quantity_raw
         description: Quantity as booked in the ERP.
       - name: stock_change
-        description: Signed change of the stock - sales out (negative), receipts and returns in (positive), stock count adjustments keep their own sign. Fixes 66 sales booked with a wrong minus.
+        description: "Signed change of the stock: sales out (negative), receipts and returns in (positive), stock count adjustments keep their own sign. Fixes 66 sales booked with a wrong minus."
       - name: unit_cost_eur
         description: Unit cost in EUR, parsed. Fallback cost for products without purchase orders.
       - name: order_id

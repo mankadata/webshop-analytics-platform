@@ -1,7 +1,7 @@
 -- Exploration: stg_shop__returns
 -- Goal: check grain, links and quantities before writing int_shop__returns_cleaned.
 
--- Q1: Overview - duplicates, links to orders / order lines, quantities
+-- Q1: Overview: duplicates, links to orders / order lines, quantities
 select
     count(*)                                                    as row_count,
     count(distinct return_id)                                   as distinct_return_ids,

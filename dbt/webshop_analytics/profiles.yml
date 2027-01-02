@@ -1,4 +1,4 @@
-webshop_analytics:                  # profile name - referenced by "profile:" in dbt_project.yml
+webshop_analytics:                  # profile name: referenced by "profile:" in dbt_project.yml
   target: dev                       # default target used when no --target is given
   outputs:
     dev:                            # local development target

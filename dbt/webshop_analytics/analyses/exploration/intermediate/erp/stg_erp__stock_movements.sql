@@ -1,5 +1,5 @@
 -- Exploration: stg_erp__stock_movements
--- Q1: Movement types - counts, signs and duplicates
+-- Q1: Movement types: counts, signs and duplicates
 select
     movement_code,
     count(*)                                            as row_count,
@@ -13,7 +13,7 @@ from staging.stg_erp__stock_movements
 group by movement_code
 order by row_count desc;
 
--- Q2: Formats - date, unit cost, SKU, and does the SKU match a product?
+-- Q2: Formats: date, unit cost, SKU, and does the SKU match a product?
 select
     regexp_replace(movement_date_raw, '[0-9]', '9', 'g')    as date_shape,
     regexp_replace(unit_cost_eur_raw, '[0-9]', '9', 'g')    as cost_shape,

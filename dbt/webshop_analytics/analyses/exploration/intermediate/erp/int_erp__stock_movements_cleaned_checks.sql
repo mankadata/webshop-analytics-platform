@@ -22,7 +22,7 @@ from (
     group by product_id
 ) as stock;
 
--- Q3: The products with negative stock - is it the sign correction?
+-- Q3: The products with negative stock: is it the sign correction?
 with stock as (
     select
         product_id,
@@ -49,7 +49,7 @@ where stock_now < 0
 order by stock_now;
 
 -- Finding: The sign correction is right. The negative stock is a real cross-system
---          issue (DQ14): products were sold before - or without - a recorded goods
+--          issue (DQ14): products were sold before (or without) a recorded goods
 --          receipt. Kept as it is in intermediate; flagged in the marts stock model
 --          and covered by a test in step 8.
 

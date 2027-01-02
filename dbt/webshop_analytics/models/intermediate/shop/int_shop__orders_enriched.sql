@@ -1,4 +1,4 @@
--- Intermediate (silver): one row per order with everything the marts need -
+-- Intermediate (silver): one row per order with everything the marts need:
 -- the real person behind the account, marketing channel, return flag and
 -- revenue in EUR from the ERP invoices (the financial truth).
 

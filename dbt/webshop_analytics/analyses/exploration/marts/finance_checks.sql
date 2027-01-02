@@ -1,4 +1,4 @@
--- Check 1: enriched orders - one row per order, every invoiced order has revenue
+-- Check 1: enriched orders: one row per order, every invoiced order has revenue
 select
     count(*)                                            as orders,
     count(distinct order_id)                            as distinct_orders,

@@ -6,7 +6,7 @@ models:
   - name: stg_payments__events
     description: >
       Payment provider webhooks as delivered, JSON flattened. Grain: one row per delivered
-      webhook - retries (DQ02) and test transactions (DQ10) are still included.
+      webhook. Retries (DQ02) and test transactions (DQ10) are still included.
     columns:
       - name: event_id
         description: Webhook event identifier. The same event can arrive more than once (retries).

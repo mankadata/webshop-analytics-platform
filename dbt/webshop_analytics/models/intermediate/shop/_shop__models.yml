@@ -94,15 +94,15 @@ models:
       - name: customer_id
         description: '{{ doc("col_customer_id") }}'
       - name: order_status
-        description: Current status - pending, paid, shipped, delivered, returned or cancelled.
+        description: "Current status: pending, paid, shipped, delivered, returned or cancelled."
       - name: payment_method
         description: card, paypal, bank_transfer or cash_on_delivery.
       - name: is_cash_on_delivery
         description: True when the customer pays the courier.
       - name: is_paid
-        description: True when the order is paid - a paid event, a prepaid order that was shipped, or a cash-on-delivery order that was delivered.
+        description: "True when the order is paid: a paid event, a prepaid order that was shipped, or a cash-on-delivery order that was delivered."
       - name: sales_channel
-        description: Where the order was placed - web, app or phone.
+        description: "Where the order was placed: web, app or phone."
       - name: shipping_country
         description: '{{ doc("col_shipping_country") }}'
       - name: currency
@@ -166,7 +166,7 @@ models:
       - name: is_valid
         description: '{{ doc("col_is_valid") }}'
       - name: dq_issue
-        description: '{{ doc("col_dq_issue") }} Values here - unknown_product, invalid_quantity, invalid_discount.'
+        description: '{{ doc("col_dq_issue") }} Values here: unknown_product, invalid_quantity, invalid_discount.'
       - name: _batch_id
         description: '{{ doc("col_batch_id") }}'
       - name: _loaded_at
@@ -185,7 +185,7 @@ models:
       - name: product_name
         description: Product name, trimmed.
       - name: category_code
-        description: Category code from the SKU prefix - BEA, BOO, ELE, HOM, SPO or TOY.
+        description: "Category code from the SKU prefix: BEA, BOO, ELE, HOM, SPO or TOY."
       - name: category_name
         description: Category name from the product_categories seed (e.g. Electronics).
       - name: brand
@@ -233,7 +233,7 @@ models:
       - name: reason_code
         description: Why the item was returned (CHANGED_MIND, WRONG_ITEM, TOO_LATE, NOT_AS_DESCRIBED, DAMAGED).
       - name: return_amount_local
-        description: Value of the returned goods after discount, in the order currency - the refund basis.
+        description: "Value of the returned goods after discount, in the order currency: the refund basis."
       - name: requested_at
         description: When the return was requested, UTC.
       - name: is_valid
@@ -247,7 +247,7 @@ models:
 
   - name: int_shop__orders_enriched
     description: >
-      One row per order with everything the marts need - the person behind the account,
+      One row per order with everything the marts need: the person behind the account,
       the marketing channel, the return flag and the revenue in EUR from the ERP.
       {{ doc("rule_net_revenue") }}
     columns:

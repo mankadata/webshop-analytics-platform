@@ -1,4 +1,4 @@
--- Staging: payment provider webhooks. One row per delivered webhook - retries (DQ02) and
+-- Staging: payment provider webhooks. One row per delivered webhook: retries (DQ02) and
 -- test transactions (DQ10) included.
 with source as (
     select * from {{ source('payments', 'events') }}

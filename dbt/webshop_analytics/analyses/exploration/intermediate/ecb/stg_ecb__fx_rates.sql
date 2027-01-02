@@ -17,7 +17,7 @@ order by currency;
 -- Finding: Rates for HUF and USD on every business day, no duplicates, no weekend
 --          rows: the ECB publishes Monday to Friday only. 192 calendar days have no
 --          rate, so an order placed on a weekend cannot be converted directly.
--- Fix in intermediate: int_ecb__fx_rates_daily - one rate per calendar day and
+-- Fix in intermediate: int_ecb__fx_rates_daily: one rate per calendar day and
 --          currency; weekends get the last business day's rate (is_carried_forward);
 --          EUR added with rate 1.0.
 

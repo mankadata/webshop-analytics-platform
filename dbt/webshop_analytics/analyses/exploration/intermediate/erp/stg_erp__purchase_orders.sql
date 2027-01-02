@@ -1,5 +1,5 @@
 -- Exploration: stg_erp__suppliers, stg_erp__purchase_orders, stg_erp__purchase_order_lines
--- Q1: Purchase orders - formats, statuses, links
+-- Q1: Purchase orders: formats, statuses, links
 select
     po.status_code,
     regexp_replace(po.order_date_raw,    '[0-9]', '9', 'g')    as order_date_shape,
@@ -16,9 +16,9 @@ group by 1, 2, 3
 order by purchase_orders desc;
 
 -- Finding: Statuses in Hungarian. The two groups probably overlap: a purchase order
---          is exported again when it is completed (versioned table) - checked in Q3.
+--          is exported again when it is completed (versioned table): checked in Q3.
 
--- Q2: Purchase order lines - SKU, quantity and cost formats
+-- Q2: Purchase order lines: SKU, quantity and cost formats
 select
     case
         when sku_raw = upper(trim(sku_raw))                                         then '1 clean'
@@ -36,7 +36,7 @@ group by 1, 2, 3
 order by lines desc;
 
 -- Finding: Clean lines; unit cost in Hungarian number format, EUR or HUF depending
---          on the supplier. 1,512 lines vs 1,443 goods receipts - see the PO statuses.
+--          on the supplier. 1,512 lines vs 1,443 goods receipts: see the PO statuses.
 -- Fix in intermediate: parse the cost like the invoices; convert HUF to EUR with the
 --          ECB rate of the order date.
 
@@ -72,8 +72,8 @@ group by 1, 2, 3
 order by purchase_orders desc;
 
 -- Finding: The table is versioned: a purchase order is exported again when it is
---          completed. 1,056 purchase orders: 1,027 completed - each with a goods
---          receipt in the warehouse - and 29 still open (not yet received).
+--          completed. 1,056 purchase orders: 1,027 completed, each with a goods
+--          receipt in the warehouse, and 29 still open (not yet received).
 -- Fix in intermediate: one row per purchase order (latest version), with order
 --          value, goods receipt dates and supplier lead time.
 

@@ -1,5 +1,5 @@
 -- Exploration: stg_marketing__ad_campaigns
--- Q1: Platforms - currency, date coverage, duplicates and plausibility
+-- Q1: Platforms: currency, date coverage, duplicates and plausibility
 select
     platform,
     currency,
@@ -20,7 +20,7 @@ group by 1, 2
 order by 1, 2;
 
 -- Finding: Clean data. Spend comes in three currencies (DQ07). Late Meta reports
---          (DQ13) arrive complete one day later - a timeliness issue handled by
+--          (DQ13) arrive complete one day later: a timeliness issue handled by
 --          source freshness, not by the model.
 -- Fix in intermediate: spend in EUR with the ECB rate of the report day;
 --          platform mapped to a marketing channel.

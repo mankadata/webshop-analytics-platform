@@ -1,4 +1,4 @@
--- Exploration: finance reconciliation - shop vs payments vs ERP
+-- Exploration: finance reconciliation: shop vs payments vs ERP
 -- Q1: Do the three systems agree per order?
 with order_totals as (
     select
@@ -108,7 +108,7 @@ group by 1, 2, 3
 order by 1, 2, 3;
 
 
--- Q3: The real differences (> 1 unit) - values and order context
+-- Q3: The real differences (> 1 unit): values and order context
 with order_totals as (
     select
         o.order_id,
@@ -161,6 +161,6 @@ order by 1, 2, orders desc;
 -- Finding: Three systems agree for ~99 % of the orders. Real cross-system
 --          differences (DQ14): 19 underpaid orders (exactly 50 short) and the orders
 --          whose shop total is distorted by invalid lines.
--- Fix in intermediate: int_finance__order_reconciliation - one row per order with
+-- Fix in intermediate: int_finance__order_reconciliation: one row per order with
 --          the three amounts, the differences, EUR values and a reconciliation_status.
 

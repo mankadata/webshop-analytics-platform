@@ -42,7 +42,7 @@ select
     count(*) filter (where avg_unit_cost_eur is null)   as products_without_cost,
     count(*)                                            as products
 from marts.dim_products;
--- Result (before the fix): 23 of 235 products have no purchase cost - they were
+-- Result (before the fix): 23 of 235 products have no purchase cost: they were
 --         sold from the opening stock and never bought on a purchase order.
 
 -- Check 5: where does the product cost come from?
@@ -51,7 +51,7 @@ from marts.dim_products
 group by 1
 order by 2 desc;
 
--- Check 6: the orders without cost - do they have any valid line?
+-- Check 6: the orders without cost: do they have any valid line?
 select
     count(*)                                        as orders_without_cost,
     count(*) filter (where line_count = 0)          as no_valid_line
@@ -60,7 +60,7 @@ where invoiced_net_eur is not null
   and cost_of_goods_eur = 0
   and net_revenue_eur > 0;
 
-  -- Result: 29 orders without cost - 26 have no valid line at all (only unknown
+  -- Result: 29 orders without cost: 26 have no valid line at all (only unknown
 --         products or quantity 0 / -1), 3 were fully returned: the returned cost
 --         cancels the cost of goods, while the shipping fee stays as revenue.
 -- Finding: not a model error; covered by a warning test in step 8.

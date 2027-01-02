@@ -4,7 +4,7 @@
 # Every row has lineage columns: _batch_id, _source_file, _loaded_at.
 sources:
   - name: shop                      # used as source('shop', '<table>')
-    description: Web shop database - daily change export (CSV).
+    description: "Web shop database: daily change export (CSV)."
     schema: raw_shop                # where the tables live in the warehouse
     loaded_at_field: _loaded_at     # column that tells when a row arrived
     config:
@@ -182,7 +182,7 @@ sources:
             description: '{{ doc("col_loaded_at") }}'
 
   - name: erp
-    description: ERP export - purchasing, stock and invoices (Hungarian CSV, cp1250).
+    description: "ERP export: purchasing, stock and invoices (Hungarian CSV, cp1250)."
     schema: raw_erp
     loaded_at_field: _loaded_at
     config:

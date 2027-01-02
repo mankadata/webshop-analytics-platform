@@ -5,8 +5,8 @@ version: 2
 models:
   - name: int_finance__order_reconciliation
     description: >
-      One row per order with the three systems side by side - shop (what should be paid),
-      payments (what was paid) and ERP (what was invoiced). Tolerance - 2 Ft for HUF,
+      One row per order with the three systems side by side: shop (what should be paid),
+      payments (what was paid) and ERP (what was invoiced). Tolerance: 2 Ft for HUF,
       5 cents for EUR. {{ doc("rule_payment_reconciliation") }}
     columns:
       - name: order_id
@@ -23,7 +23,7 @@ models:
       - name: has_invalid_line
         description: True when the order has at least one quarantined line.
       - name: order_total_local
-        description: Valid lines + shipping fee, in the order currency - what the customer should pay.
+        description: "Valid lines + shipping fee, in the order currency: what the customer should pay."
       - name: paid_local
         description: Successful charges at the payment provider, in the order currency.
       - name: invoiced_local

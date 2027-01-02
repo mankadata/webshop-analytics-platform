@@ -1,10 +1,10 @@
-# KPI catalogue - WebShop Pro
+# KPI catalogue: WebShop Pro
 
 Every KPI has **one** definition, **one** formula and **one** source model. Reports and
 dashboards read the KPI from the mart named here; they do not recalculate it.
 
 - **Amounts** are in EUR, without VAT, converted at the exchange rate of the order day.
-- **Revenue** comes from the ERP invoices, not from the shop orders - only invoiced orders count.
+- **Revenue** comes from the ERP invoices, not from the shop orders: only invoiced orders count.
 - **Customers** are people (`customer_key`), not webshop accounts.
 - **Example values** come from the current data (2025-01-01 to 2026-11-08) and are only there
   to show the order of magnitude.

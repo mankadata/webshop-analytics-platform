@@ -32,7 +32,7 @@ order by row_count desc;
 
 -------
 
--- Q2: E-mail quality - casing, spaces and invalid syntax
+-- Q2: E-mail quality: casing, spaces and invalid syntax
 select
     case
         when email_raw is null                              then '1 null'
@@ -104,7 +104,7 @@ order by customer_id;
 
 
 ----
--- Name formatting - casing and extra spaces
+-- Name formatting: casing and extra spaces
 select
     case
         when first_name_raw is null or last_name_raw is null                     then '1 missing'
@@ -142,7 +142,7 @@ order by lower(trim(country_raw)), row_count desc;
 
 -- Finding: 7 countries are written in 35 ways: ISO 2-letter code (upper or lower
 --          case), ISO 3-letter code, English name, local or Hungarian name.
---          No nulls - the total matches the row count of the table.
+--          No nulls: the total matches the row count of the table.
 -- Fix in intermediate: seed country_codes.csv (spelling -> ISO 3166-1 alpha-2 code),
 --          joined on lower(trim(country_raw)). A spelling missing from the seed gives
 --          country_code = null and dq_issue 'unknown_country', so a test catches
@@ -174,7 +174,7 @@ order by 1, row_count desc;
 
 
 ----
--- Birth date - placeholders, formats and impossible ages
+-- Birth date: placeholders, formats and impossible ages
 select
     case
         when birth_date_raw is null or trim(birth_date_raw) = ''        then '1 empty'
@@ -245,7 +245,7 @@ order by 1, row_count desc;
 --          'invalid_vat_number'. Test: B2B rows must have a VAT number, B2C must not
 
 
--- Versions per customer - why does one customer appear in several rows?
+-- Versions per customer: why does one customer appear in several rows?
 select
     versions,
     count(*)                        as customer_count,

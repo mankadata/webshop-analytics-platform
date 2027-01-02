@@ -96,7 +96,7 @@ order by row_count desc;
 --          placeholders -> null. Prefer the product's latest gram value from any
 --          version; fall back to kg only when no gram value exists.
 
--- Remaining columns - completeness and ranges (latest version per product)
+-- Remaining columns: completeness and ranges (latest version per product)
 with latest as (
     select distinct on (product_id) *
     from staging.stg_shop__products

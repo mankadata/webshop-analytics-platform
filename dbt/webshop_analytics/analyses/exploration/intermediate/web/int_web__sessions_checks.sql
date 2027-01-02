@@ -14,4 +14,4 @@ from intermediate.int_web__sessions
 group by channel
 order by sessions desc;
 
--- Finding: Email converts best, paid social worst - compared with spend in marts (ROAS).
+-- Finding: Email converts best, paid social worst, compared with spend in marts (ROAS).

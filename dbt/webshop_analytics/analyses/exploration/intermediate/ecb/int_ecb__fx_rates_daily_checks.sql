@@ -8,5 +8,5 @@ from intermediate.int_ecb__fx_rates_daily
 group by currency
 order by currency;
 
--- Result: EUR / HUF / USD - 693 days each, missing_rate 0,
+-- Result: EUR / HUF / USD: 693 days each, missing_rate 0,
 --         carried forward: HUF 210, USD 210 (= 693 calendar days - 483 published days).

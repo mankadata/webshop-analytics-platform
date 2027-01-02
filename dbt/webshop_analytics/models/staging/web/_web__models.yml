@@ -6,13 +6,13 @@ models:
   - name: stg_web__events
     description: >
       Web analytics events as delivered, nested JSON flattened. Grain: one row per
-      delivered event - duplicates (DQ02) and late arrivals (DQ12) are still included.
+      delivered event. Duplicates (DQ02) and late arrivals (DQ12) are still included.
       UTM values are kept as delivered (DQ11) and mapped to channels in intermediate.
     columns:
       - name: event_id
         description: Event identifier; the same event can be delivered twice.
       - name: event_name
-        description: page_view, view_item, add_to_cart, begin_checkout or purchase - the steps of the conversion funnel.
+        description: "page_view, view_item, add_to_cart, begin_checkout or purchase: the steps of the conversion funnel."
       - name: event_at
         description: When the event happened, UTC.
       - name: session_id

@@ -10,7 +10,7 @@ Used by `dbt source freshness`.
 
 {% docs col_customer_id %}
 Webshop account identifier. One person can have several accounts (e.g. a guest checkout
-and a later registration) - see `master_customer_id`.
+and a later registration). See `master_customer_id`.
 {% enddocs %}
 
 {% docs col_master_customer_id %}
@@ -20,7 +20,7 @@ same normalised e-mail. Use this, not `customer_id`, to count customers.
 
 {% docs col_customer_key %}
 Key of `dim_customers` (one row per person). Facts join to customers only through this
-key - the marts contain no personal data.
+key: the marts contain no personal data.
 {% enddocs %}
 
 {% docs col_product_id %}

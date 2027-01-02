@@ -1,6 +1,6 @@
 -- Staging: ad platform reports. Each raw row is one daily report holding a JSON array of
 -- campaigns; it is unnested to one row per platform, day and campaign. Spend stays in the
--- account currency (EUR, USD or HUF - DQ07).
+-- account currency (EUR, USD or HUF, DQ07).
 with source as (
     select * from {{ source('marketing', 'ad_reports') }}
 ),

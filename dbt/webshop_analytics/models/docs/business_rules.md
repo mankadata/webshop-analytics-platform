@@ -87,8 +87,8 @@ counted, and every later exclusion is visible and explained.
 **Rule:** official revenue comes from the ERP, not from the shop: invoiced net amount plus
 credit notes, converted to EUR at the order-day rate. Only invoiced orders are revenue.
 
-**Why:** the shop shows what customers ordered, the ERP shows what was actually invoiced -
-finance reports the ERP figure.
+**Why:** the shop shows what customers ordered, the ERP shows what was actually invoiced,
+and finance reports the ERP figure.
 
 **Applied in:** `int_shop__orders_enriched`, used by `fct_orders` and `fct_monthly_revenue`.
 {% enddocs %}

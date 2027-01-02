@@ -14,7 +14,7 @@ models:
       - name: platform
         description: google_ads, meta_ads, tiktok_ads or newsletter.
       - name: channel
-        description: Marketing channel - paid_search (google_ads), paid_social (meta_ads, tiktok_ads) or email (newsletter). The same names as the web channels.
+        description: "Marketing channel: paid_search (google_ads), paid_social (meta_ads, tiktok_ads) or email (newsletter). The same names as the web channels."
       - name: campaign_id
         description: Campaign identifier.
       - name: campaign_name

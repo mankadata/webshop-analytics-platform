@@ -52,10 +52,10 @@ from marts.fct_orders;
 
 -- Marketing result: paid_search ROAS 7.4 CAC 135 | paid_social ROAS 4.7 CAC 229 |
 --   email CAC 9 (ROAS 124 is inflated: newsletter readers are existing customers).
---   Bug found: new customers summed to 4,305 vs 4,405 buyers - a cancelled first
+--   Bug found: new customers summed to 4,305 vs 4,405 buyers: a cancelled first
 --   order hid the real first purchase. Fixed in int_shop__orders_enriched.
 -- Operations result: 857 stockout days of 131,736 (0.7 %); 94 products were
---   negative at some point - sales are booked before the goods receipt (DQ14).
+--   negative at some point: sales are booked before the goods receipt (DQ14).
 -- CRM result: champions 603 (12 % of customers, 38 % of revenue); at_risk 734
 --   (769k EUR); lost 1,773; registered_only 721. Retention 21.7 % after 1 month,
 --   20.0 % after 3, 18.4 % after 6.

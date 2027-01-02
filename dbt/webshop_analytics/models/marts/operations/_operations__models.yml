@@ -41,8 +41,8 @@ models:
       - name: units_received
         description: Units received from suppliers on the day.
       - name: stock_on_hand
-        description: Stock at the end of the day (running sum of the stock changes). This is a snapshot - do not sum it over days.
+        description: "Stock at the end of the day (running sum of the stock changes). This is a snapshot: do not sum it over days."
       - name: is_stockout
         description: True when the day ends with zero or less stock.
       - name: is_negative_stock
-        description: True when the stock is below zero - sales booked before the goods receipt.
+        description: "True when the stock is below zero: sales booked before the goods receipt."

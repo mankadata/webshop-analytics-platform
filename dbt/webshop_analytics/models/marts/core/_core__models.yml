@@ -109,7 +109,7 @@ models:
         description: Product name.
       - name: category_code
         data_type: text
-        description: Category code - BEA, BOO, ELE, HOM, SPO or TOY.
+        description: "Category code: BEA, BOO, ELE, HOM, SPO or TOY."
         data_tests:
           - not_null
           - accepted_values:
@@ -136,21 +136,21 @@ models:
         data_type: numeric(12,2)
         description: Current list price in EUR including VAT.
       - name: avg_unit_cost_eur
-        data_type: numeric
+        data_type: numeric(14,2)
         description: Average purchase cost per unit in EUR, weighted by quantity.
         data_tests: [not_null, non_negative]
       - name: cost_source
         data_type: text
-        description: Where the cost comes from - purchase_orders (212 products) or stock_movements (23 products sold only from the opening stock).
+        description: "Where the cost comes from: purchase_orders (212 products) or stock_movements (23 products sold only from the opening stock)."
         data_tests:
           - accepted_values:
               arguments:
                 values: [purchase_orders, stock_movements]
       - name: list_margin_pct
-        data_type: numeric
+        data_type: numeric(10,4)
         description: 1 - unit cost / list price. An indicator only, the list price contains VAT.
       - name: weight_g
-        data_type: numeric
+        data_type: numeric(12,2)
         description: Weight in grams.
       - name: is_active
         data_type: boolean
@@ -189,7 +189,7 @@ models:
         data_type: bigint
         description: Purchase orders not yet received.
       - name: avg_lead_time_days
-        data_type: numeric
+        data_type: numeric(10,2)
         description: Average days from order to first goods receipt.
       - name: max_lead_time_days
         data_type: integer
@@ -198,12 +198,12 @@ models:
         data_type: bigint
         description: Purchase orders received after the promised date.
       - name: purchase_value_eur
-        data_type: numeric
+        data_type: numeric(14,2)
         description: Total purchase value in EUR.
 
   - name: dim_customers
     description: >
-      Customer dimension. Grain: one row per real person - several accounts with the
+      Customer dimension. Grain: one row per real person. Several accounts with the
       same e-mail are one customer. No names, e-mails, phones or street addresses:
       personal data stays in the intermediate layer (privacy by design).
       {{ doc("rule_customer_identity") }}
@@ -223,7 +223,7 @@ models:
         description: Country of the person, ISO code.
       - name: city
         data_type: text
-        description: City - kept for regional analysis, without street or postal code.
+        description: "City: kept for regional analysis, without street or postal code."
       - name: loyalty_tier
         data_type: text
         description: Loyalty programme tier.
@@ -243,10 +243,10 @@ models:
         data_type: date
         description: Day of the last invoiced order.
       - name: lifetime_revenue_eur
-        data_type: numeric
+        data_type: numeric(14,2)
         description: Net revenue of all invoiced orders, EUR (customer lifetime value so far).
       - name: lifetime_margin_eur
-        data_type: numeric
+        data_type: numeric(14,2)
         description: Gross margin of all invoiced orders, EUR.
       - name: buyer_type
         data_type: text
@@ -263,7 +263,7 @@ models:
     columns:
       - name: channel
         data_type: text
-        description: Channel key - paid_search, paid_social, email, organic_search, direct or not_tracked.
+        description: "Channel key: paid_search, paid_social, email, organic_search, direct or not_tracked."
         data_tests: [unique, not_null]
       - name: channel_name
         data_type: text
@@ -378,22 +378,22 @@ models:
         data_type: bigint
         description: Units that came back.
       - name: invoiced_net_eur
-        data_type: numeric
+        data_type: numeric(14,2)
         description: Net amount of the ERP invoices, EUR; null for orders without an invoice.
       - name: credited_net_eur
-        data_type: numeric
+        data_type: numeric(14,2)
         description: '{{ doc("col_returns_eur") }}'
       - name: net_revenue_eur
-        data_type: numeric
+        data_type: numeric(14,2)
         description: '{{ doc("col_net_revenue_eur") }}'
       - name: paid_gross_eur
-        data_type: numeric
+        data_type: numeric(14,2)
         description: Amount paid by the customer (VAT included), EUR.
       - name: cost_of_goods_eur
-        data_type: numeric
+        data_type: numeric(14,2)
         description: '{{ doc("col_cost_of_goods_eur") }} Only the goods that stayed with the customer.'
       - name: gross_margin_eur
-        data_type: numeric
+        data_type: numeric(14,2)
         description: Net revenue minus cost of goods, EUR.
 
   - name: fct_order_items
@@ -451,12 +451,12 @@ models:
         data_type: bigint
         description: Returned quantity of the line.
       - name: sales_eur
-        data_type: numeric
+        data_type: numeric(14,2)
         description: Invoiced net sales of the line in EUR (the line's share of the order revenue).
         data_tests: [non_negative]
       - name: returns_eur
-        data_type: numeric
+        data_type: numeric(14,2)
         description: Returned part of the line's sales, EUR.
       - name: cost_of_goods_eur
-        data_type: numeric
+        data_type: numeric(14,2)
         description: '{{ doc("col_cost_of_goods_eur") }} Valid, invoiced lines only.'

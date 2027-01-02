@@ -1,4 +1,4 @@
--- Staging: order lines as delivered - duplicates (DQ02) and impossible values (DQ09) included.
+-- Staging: order lines as delivered: duplicates (DQ02) and impossible values (DQ09) included.
 
 with source as (
     select * from {{ source('shop', 'order_items') }}

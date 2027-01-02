@@ -25,11 +25,11 @@ models:
       - name: buyer_type
         description: registered_only, one_time or repeat.
       - name: frequency
-        description: F of RFM - number of invoiced orders.
+        description: "F of RFM: number of invoiced orders."
       - name: monetary_eur
-        description: M of RFM - lifetime net revenue, EUR.
+        description: "M of RFM: lifetime net revenue, EUR."
       - name: recency_days
-        description: R of RFM - days between the last order and as_of_date.
+        description: "R of RFM: days between the last order and as_of_date."
       - name: as_of_date
         description: Reference date of the segmentation (the last order date in the data).
       - name: segment
