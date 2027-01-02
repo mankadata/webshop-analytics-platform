@@ -375,7 +375,8 @@ The diagram shows every mart with its keys and its most important columns.
 - A line with one bar on one end and a fork on the other means "one to many": one date has
   many orders, one product has many order lines.
 
-The full list of columns is in the
+
+The full list of columns is in the (ERD - entity relationship diagram, which is a diagram of the tables, their keys and how they are connected) 
 [dbt docs](https://mankadata.github.io/webshop-analytics-platform/dbt-docs/).
 
 ```mermaid
