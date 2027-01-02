@@ -7,11 +7,10 @@
 The goal of this step is a running PostgreSQL warehouse and an empty dbt project that can
 connect to it, with the layer structure decided before the first model is written.
 
-Everything is defined in files, so the environment can be rebuilt on any machine, and in CI
-(continuous integration: an automatic build and test that runs on GitHub after every change),
-with the same result. If a setting only exists on my laptop, nobody else can reproduce my
-work. If it is in a file in git, anyone can, and every change to it is reviewed and versioned
-like any other code.
+Everything is defined in files, not installed by hand. CI (continuous integration: an
+automatic build and test that runs on GitHub after every change) builds the whole project
+from these files in a fresh environment, so it only works if nothing depends on a setting
+that exists only on my laptop.
 
 ## Files - What I built
 
@@ -23,11 +22,11 @@ like any other code.
 | `profiles.yml` | Where does dbt build it? |
 | `macros/generate_schema_name.sql` | Which schema (a named group of tables in the database) does each model (one SQL file that builds one table or view) go to? |
 
-The most important split is between `dbt_project.yml` and `profiles.yml`. The project file
-describes what to build, and it is the same for every developer and every environment. The
-profile describes where to build it, which server and which user, and that changes between my
-laptop, CI and production. Because the two are kept apart, the models never contain
-connection details, and the same code can run against any warehouse.
+The most important split is between `dbt_project.yml` and `profiles.yml`.
+`dbt_project.yml` describes **what** to build, and it is the same in every environment.
+`profiles.yml` describes **where** to build it: which server, which user. That changes
+between my laptop, CI and production. Because the two are kept apart, the models never
+contain connection details, and the same code can run against any warehouse.
 
 ## The warehouse
 
