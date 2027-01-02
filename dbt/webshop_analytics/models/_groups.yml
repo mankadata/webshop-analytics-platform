@@ -1,0 +1,27 @@
+version: 2
+
+# Groups: every model belongs to exactly one group, and every group has an owner.
+# The folders assign the groups in dbt_project.yml. A private model can only be
+# referenced by models of its own group.
+
+groups:
+  - name: analytics_engineering
+    owner:
+      name: Analytics engineering
+    description: Staging, intermediate and the core marts (conformed dimensions and the central facts).
+  - name: finance
+    owner:
+      name: Finance team
+    description: Revenue and margin marts for management and finance.
+  - name: marketing
+    owner:
+      name: Marketing team
+    description: Channel performance, spend, acquisition cost and return on ad spend.
+  - name: operations
+    owner:
+      name: Operations team
+    description: Stock, stockouts and supplier lead times.
+  - name: crm
+    owner:
+      name: CRM team
+    description: Customer segments, cohorts and retention.

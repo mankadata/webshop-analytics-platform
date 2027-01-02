@@ -13,18 +13,10 @@ macros:
         type: string
         description: The schema set in dbt_project.yml (+schema), or none.
       - name: node
-        type: object
         description: The model being built (not used here, required by dbt).
 
   - name: test_non_negative
     description: >
       Own generic test: returns every row where the column is below zero, so the test
-      passes when nothing is returned. Used for amounts, costs and quantities, e.g.
-      `data_tests: [non_negative]`.
-    arguments:
-      - name: model
-        type: relation
-        description: The model the test runs on (filled in by dbt).
-      - name: column_name
-        type: string
-        description: The column that must not be negative (filled in by dbt).
+      passes when nothing is returned. dbt fills in the model and the column. Used for
+      amounts, costs and quantities, e.g. `data_tests: [non_negative]`.

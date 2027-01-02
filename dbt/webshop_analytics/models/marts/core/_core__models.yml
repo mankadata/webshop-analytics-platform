@@ -11,29 +11,41 @@ models:
       fact can join on a date.
     columns:
       - name: date_day
+        data_type: date
         description: The calendar day (key).
         data_tests: [unique, not_null]
       - name: year
+        data_type: integer
         description: Calendar year.
       - name: quarter
+        data_type: integer
         description: Quarter, 1-4.
       - name: month
+        data_type: integer
         description: Month number, 1-12.
       - name: year_month
+        data_type: text
         description: Month as text, e.g. '2026-03'.
       - name: month_name
+        data_type: text
         description: Month name, e.g. March.
       - name: iso_year
+        data_type: integer
         description: ISO year (the year the ISO week belongs to).
       - name: iso_week
+        data_type: integer
         description: ISO week number, 1-53.
       - name: day_of_week
+        data_type: integer
         description: ISO day of the week, 1 = Monday ... 7 = Sunday.
       - name: day_name
+        data_type: text
         description: Day name, e.g. Monday.
       - name: is_weekend
+        data_type: boolean
         description: True on Saturday and Sunday.
       - name: first_day_of_month
+        data_type: date
         description: First day of the month; joins to dim_month.
         data_tests:
           - not_null
@@ -49,21 +61,29 @@ models:
       calendar and it is a conformed dimension too. The monthly marts join here.
     columns:
       - name: first_day_of_month
+        data_type: date
         description: First day of the month (key).
         data_tests: [unique, not_null]
       - name: year
+        data_type: integer
         description: Calendar year.
       - name: quarter
+        data_type: integer
         description: Quarter, 1-4.
       - name: month
+        data_type: integer
         description: Month number, 1-12.
       - name: year_month
+        data_type: text
         description: Month as text, e.g. '2026-03'.
       - name: month_name
+        data_type: text
         description: Month name, e.g. March.
       - name: last_day_of_month
+        data_type: date
         description: Last day of the month.
       - name: days_in_month
+        data_type: integer
         description: Number of days in the month.
         data_tests:
           - accepted_values:
@@ -77,14 +97,18 @@ models:
       purchase cost in EUR for margin calculations. {{ doc("rule_unit_cost") }}
     columns:
       - name: product_id
+        data_type: integer
         description: '{{ doc("col_product_id") }}'
         data_tests: [unique, not_null]
       - name: sku
+        data_type: text
         description: Product code, e.g. WSP-ELE-00137.
         data_tests: [unique, not_null]
       - name: product_name
+        data_type: text
         description: Product name.
       - name: category_code
+        data_type: text
         description: Category code - BEA, BOO, ELE, HOM, SPO or TOY.
         data_tests:
           - not_null
@@ -92,10 +116,13 @@ models:
               arguments:
                 values: [BEA, BOO, ELE, HOM, SPO, TOY]
       - name: category_name
+        data_type: text
         description: Category name, e.g. Electronics.
       - name: brand
+        data_type: text
         description: Brand of the product.
       - name: supplier_code
+        data_type: text
         description: Supplier of the product; joins to dim_suppliers.
         data_tests:
           - relationships:
@@ -103,27 +130,36 @@ models:
                 to: ref('dim_suppliers')
                 field: supplier_code
       - name: warehouse_code
+        data_type: text
         description: Warehouse that stocks the product.
       - name: list_price_eur
+        data_type: numeric(12,2)
         description: Current list price in EUR including VAT.
       - name: avg_unit_cost_eur
+        data_type: numeric
         description: Average purchase cost per unit in EUR, weighted by quantity.
         data_tests: [not_null, non_negative]
       - name: cost_source
+        data_type: text
         description: Where the cost comes from - purchase_orders (212 products) or stock_movements (23 products sold only from the opening stock).
         data_tests:
           - accepted_values:
               arguments:
                 values: [purchase_orders, stock_movements]
       - name: list_margin_pct
+        data_type: numeric
         description: 1 - unit cost / list price. An indicator only, the list price contains VAT.
       - name: weight_g
+        data_type: numeric
         description: Weight in grams.
       - name: is_active
+        data_type: boolean
         description: False when the product is delisted.
       - name: first_seen_at
+        data_type: timestamp with time zone
         description: When the product first appeared in the catalogue, UTC.
       - name: price_changes
+        data_type: bigint
         description: Number of product versions (price changes, delisting).
 
   - name: dim_suppliers
@@ -131,27 +167,38 @@ models:
       Supplier dimension. Grain: one row per supplier, with delivery performance.
     columns:
       - name: supplier_code
+        data_type: text
         description: Supplier identifier (key).
         data_tests: [unique, not_null]
       - name: supplier_name
+        data_type: text
         description: Name of the supplier company.
       - name: country_code
+        data_type: text
         description: Country of the supplier, ISO code.
       - name: currency
+        data_type: text
         description: Currency the supplier invoices in.
       - name: payment_terms_days
+        data_type: integer
         description: Payment deadline in days.
       - name: purchase_orders
+        data_type: bigint
         description: Number of purchase orders.
       - name: open_purchase_orders
+        data_type: bigint
         description: Purchase orders not yet received.
       - name: avg_lead_time_days
+        data_type: numeric
         description: Average days from order to first goods receipt.
       - name: max_lead_time_days
+        data_type: integer
         description: Longest lead time in days.
       - name: late_deliveries
+        data_type: bigint
         description: Purchase orders received after the promised date.
       - name: purchase_value_eur
+        data_type: numeric
         description: Total purchase value in EUR.
 
   - name: dim_customers
@@ -162,33 +209,47 @@ models:
       {{ doc("rule_customer_identity") }}
     columns:
       - name: customer_key
+        data_type: integer
         description: '{{ doc("col_customer_key") }}'
         data_tests: [unique, not_null]
       - name: accounts_per_person
+        data_type: bigint
         description: Number of webshop accounts of the person.
       - name: customer_type
+        data_type: text
         description: B2C (private) or B2B (business).
       - name: country_code
+        data_type: text
         description: Country of the person, ISO code.
       - name: city
+        data_type: text
         description: City - kept for regional analysis, without street or postal code.
       - name: loyalty_tier
+        data_type: text
         description: Loyalty programme tier.
       - name: is_marketing_opt_in
+        data_type: boolean
         description: True when the person agreed to marketing e-mails.
       - name: signup_at
+        data_type: timestamp with time zone
         description: Registration time of the oldest account, UTC.
       - name: order_count
+        data_type: bigint
         description: Number of invoiced orders of the person.
       - name: first_order_date
+        data_type: date
         description: Day of the first invoiced order.
       - name: last_order_date
+        data_type: date
         description: Day of the last invoiced order.
       - name: lifetime_revenue_eur
+        data_type: numeric
         description: Net revenue of all invoiced orders, EUR (customer lifetime value so far).
       - name: lifetime_margin_eur
+        data_type: numeric
         description: Gross margin of all invoiced orders, EUR.
       - name: buyer_type
+        data_type: text
         description: registered_only (no invoiced order), one_time (1 order) or repeat (2 or more orders).
         data_tests:
           - accepted_values:
@@ -201,21 +262,27 @@ models:
       seed plus the two channels without UTM tags (direct, not_tracked).
     columns:
       - name: channel
+        data_type: text
         description: Channel key - paid_search, paid_social, email, organic_search, direct or not_tracked.
         data_tests: [unique, not_null]
       - name: channel_name
+        data_type: text
         description: Display name, e.g. Paid search.
       - name: channel_group
+        data_type: text
         description: paid (bought media), owned (own audience, e.g. newsletter), earned (found us for free) or unknown.
         data_tests:
           - accepted_values:
               arguments:
                 values: [paid, owned, earned, unknown]
       - name: has_ad_spend
+        data_type: boolean
         description: True when the channel has spend in the ad platform reports.
       - name: ad_platforms
+        data_type: text
         description: Ad platforms of the channel, e.g. 'meta_ads, tiktok_ads'.
       - name: utm_sources
+        data_type: text
         description: UTM sources mapped to the channel, e.g. 'adwords, google'.
 
   - name: fct_orders
@@ -225,9 +292,11 @@ models:
       {{ doc("rule_net_revenue") }}
     columns:
       - name: order_id
+        data_type: integer
         description: '{{ doc("col_order_id") }}'
         data_tests: [unique, not_null]
       - name: order_date
+        data_type: date
         description: Order day (Budapest calendar); joins to dim_date.
         data_tests:
           - not_null
@@ -236,8 +305,10 @@ models:
                 to: ref('dim_date')
                 field: date_day
       - name: ordered_at
+        data_type: timestamp with time zone
         description: Order time, UTC.
       - name: customer_key
+        data_type: integer
         description: '{{ doc("col_customer_key") }}'
         data_tests:
           - not_null
@@ -246,26 +317,35 @@ models:
                 to: ref('dim_customers')
                 field: customer_key
       - name: customer_account_id
+        data_type: integer
         description: The webshop account that placed the order (one person can have several).
       - name: customer_order_number
+        data_type: bigint
         description: Order number of the person on invoiced orders (1 = first order).
       - name: is_first_order
+        data_type: boolean
         description: True for the person's first invoiced order. {{ doc("rule_new_customer") }}
       - name: order_status
+        data_type: text
         description: Current status of the order.
         data_tests:
           - accepted_values:
               arguments:
                 values: [pending, paid, shipped, delivered, returned, cancelled]
       - name: is_paid
+        data_type: boolean
         description: True when the order is paid.
       - name: has_return
+        data_type: boolean
         description: True when at least one line came back.
       - name: payment_method
+        data_type: text
         description: card, paypal, bank_transfer or cash_on_delivery.
       - name: sales_channel
+        data_type: text
         description: web, app or phone.
       - name: marketing_channel
+        data_type: text
         description: '{{ doc("col_marketing_channel") }}'
         data_tests:
           - relationships:
@@ -273,34 +353,47 @@ models:
                 to: ref('dim_channels')
                 field: channel
       - name: ad_platform
+        data_type: text
         description: Ad platform of the session; null for organic and direct.
       - name: shipping_country
+        data_type: text
         description: '{{ doc("col_shipping_country") }}'
       - name: currency
+        data_type: text
         description: Currency the customer paid in.
       - name: reconciliation_status
+        data_type: text
         description: Result of the payment reconciliation. {{ doc("rule_payment_reconciliation") }}
         data_tests:
           - accepted_values:
               arguments:
                 values: [matched, not_paid, missing_document, invalid_order_line, underpaid, unexplained]
       - name: line_count
+        data_type: bigint
         description: Number of valid order lines.
       - name: units_sold
+        data_type: bigint
         description: Units on the valid order lines.
       - name: units_returned
+        data_type: bigint
         description: Units that came back.
       - name: invoiced_net_eur
+        data_type: numeric
         description: Net amount of the ERP invoices, EUR; null for orders without an invoice.
       - name: credited_net_eur
+        data_type: numeric
         description: '{{ doc("col_returns_eur") }}'
       - name: net_revenue_eur
+        data_type: numeric
         description: '{{ doc("col_net_revenue_eur") }}'
       - name: paid_gross_eur
+        data_type: numeric
         description: Amount paid by the customer (VAT included), EUR.
       - name: cost_of_goods_eur
+        data_type: numeric
         description: '{{ doc("col_cost_of_goods_eur") }} Only the goods that stayed with the customer.'
       - name: gross_margin_eur
+        data_type: numeric
         description: Net revenue minus cost of goods, EUR.
 
   - name: fct_order_items
@@ -309,9 +402,11 @@ models:
       carry no revenue. {{ doc("rule_order_item_allocation") }}
     columns:
       - name: order_item_id
+        data_type: integer
         description: Order line identifier.
         data_tests: [unique, not_null]
       - name: order_id
+        data_type: integer
         description: '{{ doc("col_order_id") }}'
         data_tests:
           - relationships:
@@ -319,14 +414,19 @@ models:
                 to: ref('fct_orders')
                 field: order_id
       - name: order_date
+        data_type: date
         description: Order day; joins to dim_date.
       - name: customer_key
+        data_type: integer
         description: '{{ doc("col_customer_key") }}'
       - name: marketing_channel
+        data_type: text
         description: '{{ doc("col_marketing_channel") }}'
       - name: shipping_country
+        data_type: text
         description: '{{ doc("col_shipping_country") }}'
       - name: product_id
+        data_type: integer
         description: '{{ doc("col_product_id") }}'
         data_tests:
           - relationships:
@@ -336,19 +436,27 @@ models:
               config:
                 severity: warn      # 35 lines point to unknown products (flagged, DQ10)
       - name: category_code
+        data_type: text
         description: Category of the product.
       - name: is_valid
+        data_type: boolean
         description: '{{ doc("col_is_valid") }}'
       - name: dq_issue
+        data_type: text
         description: '{{ doc("col_dq_issue") }}'
       - name: quantity
+        data_type: integer
         description: Ordered quantity.
       - name: returned_quantity
+        data_type: bigint
         description: Returned quantity of the line.
       - name: sales_eur
+        data_type: numeric
         description: Invoiced net sales of the line in EUR (the line's share of the order revenue).
         data_tests: [non_negative]
       - name: returns_eur
+        data_type: numeric
         description: Returned part of the line's sales, EUR.
       - name: cost_of_goods_eur
+        data_type: numeric
         description: '{{ doc("col_cost_of_goods_eur") }} Valid, invoiced lines only.'

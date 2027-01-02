@@ -25,28 +25,43 @@ models:
     +persist_docs:                  # write the yml descriptions into the database
       relation: true                #   table / view comment
       columns: true                 #   column comments
+    # Groups (models/_groups.yml) and access levels:
+    #   private    only models of the same group may ref it
+    #   protected  any model in this project may ref it (the dbt default)
+    #   public     meant for consumers outside the project, such as BI tools
     staging:
       +schema: staging
       +materialized: view
       +meta: {layer: staging, owner: analytics_engineering}
+      +group: analytics_engineering
+      +access: private              # only intermediate builds on staging
     intermediate:
       +schema: intermediate
       +materialized: view
       +meta: {layer: intermediate, owner: analytics_engineering}
+      +group: analytics_engineering
+      +access: protected            # the team marts build on it
     marts:
       +schema: marts
       +materialized: table
       +meta: {layer: marts}
+      +access: public               # the marts are the finished data products
       core:
         +meta: {owner: analytics_engineering, consumers: all_teams}
+        +group: analytics_engineering
+        +contract: {enforced: true} # columns and data types are checked before every build
       finance:
         +meta: {owner: finance_team}
+        +group: finance
       marketing:
         +meta: {owner: marketing_team}
+        +group: marketing
       operations:
         +meta: {owner: operations_team}
+        +group: operations
       crm:
         +meta: {owner: crm_team}
+        +group: crm
 seeds:
   webshop_analytics:
     +schema: seeds                  # reference lists live in their own schema
