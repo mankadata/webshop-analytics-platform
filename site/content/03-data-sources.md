@@ -182,8 +182,8 @@ Without this rule, every retry would create duplicates. dbt Labs sets the same g
 model runs once or a hundred times.
 
 **Schema drift is handled.** Source systems change without warning. In March 2026 the shop
-export renamed the `phone` column to `phone_number`, and nobody told the data team. *(This
-is the part that feels very realistic.)* A strict loader would fail at this point. This one
+export renamed the `phone` column to `phone_number`, and nobody told the data team. 
+A strict loader would fail at this point. This one
 notices the new column, adds it to the raw table, writes a line to the log and keeps every
 old column. Nothing is lost, and staging later combines the two columns into one.
 
