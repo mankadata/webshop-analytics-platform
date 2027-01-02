@@ -5,70 +5,74 @@
 ## Goal
 
 Before I write a single model, I look at the raw data and measure what is really in it.
-Profiling answers three questions for every source: how much data is there, what does it
-really look like, and what is wrong with it. The answers decide what the staging layer does
+Profiling answers three questions for every source. How much data is there? What does it
+really look like? And what is wrong with it? The answers decide what the staging layer does,
 and what is left for the intermediate layer.
 
-## Why profile before modelling
+## Why
 
 The documentation of a source system describes how the data should look. Profiling shows how
 it actually looks, and the two are rarely the same. If I only discover the problems after the
 models are built, I have to redesign them. If I discover them first, I can plan for them.
+*(Redesigning a model is a lot less fun than running a few queries first.)*
 
-Kimball puts profiling right next to the business requirements: before a team starts
-designing, it has to understand both the needs of the business and the realities of the
-source data ([Kimball Group](https://www.kimballgroup.com/?p=19163)).
+Kimball puts profiling right next to the business requirements. Before a team starts
+designing, it has to understand two things: the needs of the business, and the realities of
+the source data ([Kimball Group](https://www.kimballgroup.com/?p=19163)).
 
-Step 1 covered the needs of the business. This step covers the realities of the data. dbt Labs
-calls profiling the
+Step 1 covered the needs of the business, and this step covers the realities of the data.
+dbt Labs calls profiling the
 [foundation of data quality management](https://www.getdbt.com/discover/understanding-data-profiling).
 
-Profiling also gives me a baseline. When the tests in step 9 check, for example, that there
-are no duplicate order lines, I already know how many duplicates there were in the raw data,
-so I can show that the cleaning removed exactly those.
+Profiling also gives me a baseline, a starting point to compare with later. When the tests in
+step 9 check, for example, that there are no duplicate order lines, I already know how many
+duplicates there were in the raw data. So I can show that the cleaning removed exactly those,
+and nothing else.
 
-## Data quality in real life
+## Reality
 
-Messy data is not the exception, it is the normal state of operational systems. Every system
-is built for its own job: the shop has to take orders, the ERP has to issue invoices, the ad
-platform has to sell ads. None of them was built to give clean data to an analyst, so each
-one has its own formats, its own gaps and its own habits.
+Messy data is the normal state of operational systems, not an exception. Every system is built
+for its own job. The shop has to take orders, the ERP has to issue invoices, and the ad
+platform has to sell ads. None of them was built to give clean data to an analyst, so each one
+has its own formats, its own gaps and its own habits.
 
-I wanted this project to contain all the typical problems at once, so the simulator was built
-to produce every category from the data quality list in step 3: missing values, duplicates,
-mixed formats, invalid values, orphan records, late data, schema changes and personal data.
-Some of them are rare in practice. Three of them, however, I meet in almost every data source
-I work with, so I describe them in more detail.
+I wanted this project to contain all the typical problems at once. So the simulator produces
+every category from the data quality list in step 3: missing values, duplicates, mixed
+formats, invalid values, orphan records, late data, schema changes and personal data. Some of
+them are rare in practice. But three of them show up in almost every data source I have
+worked with, so I describe them in more detail.
 
-#### Missing values that are not really missing
+### Placeholders
 
 An empty field is the easy case, because a simple check for `null` finds it. The harder case
-is a field that looks filled in but says nothing: `N/A`, `-`, `0`, or the Hungarian `nincs`
-(none). These are typed in by people who had to fill in a mandatory field, or set by a system
-as a default. A check for `null` misses them, so the report counts them as real values.
+is a field that looks filled in, but says nothing: `N/A`, `-`, `0`, or the Hungarian `nincs`
+(none). People type these when they have to fill in a mandatory field and don't know the
+answer, or a system sets them as a default. A check for `null` misses them, so the report
+counts them as real values.
 
 Profiling looks for these placeholders column by column. Staging turns empty strings into
-`null`, and the intermediate layer turns the known placeholders into `null` too, so from then
-on there is one single way to say that a value is missing.
+`null`, and the intermediate layer turns the known placeholders into `null` too. From then on,
+there is only one way to say that a value is missing.
 
-#### Phone numbers in many formats
+### Phone numbers
 
 The same phone number can be written as `+36 30 123 4567`, `06 30 123 4567`,
 `0036-30/123-4567` or `36301234567`. People type what they are used to, and different forms
-and systems accept different formats. For a person these are clearly the same number, but for
-a database they are four different values. A customer cannot be found by phone number, and
+and systems accept different formats. For a person these are clearly the same number. For a
+database they are four different values. So a customer cannot be found by phone number, and
 two registrations of the same person are not recognised as duplicates.
 
 The fix is to convert every number into one standard format, E.164 (`+36301234567`), in the
 intermediate layer. Profiling first shows which shapes exist, so each shape can get its own
-rule, and nothing is guessed.
+rule, and nothing has to be guessed.
 
-#### Personal data and GDPR
+### Personal data
 
-Names, e-mail addresses, phone numbers and birth dates are personal data, and under GDPR they
-may only be used where there is a real need for them. A sales report needs the number of
-customers and their revenue, not their names. So personal data has to be found first, and
-then kept away from the places where it is not needed, or masked where it has to stay.
+Names, e-mail addresses, phone numbers and birth dates are personal data. Under GDPR they may
+only be used where there is a real need for them. A sales report needs the number of
+customers and their revenue, but it does not need their names. So personal data has to be
+found first. Then it has to be kept away from the places where it is not needed, or masked
+where it has to stay.
 
 Profiling is where this starts, because I can only protect the columns I know about. Every
 column that holds personal data is marked during profiling, and step 10 shows how the project
@@ -77,9 +81,9 @@ makes sure that these columns never reach the marts.
 ## Method
 
 The profiling is plain SQL against the `raw_*` schemas. The queries are saved in
-`dbt/webshop_analytics/analyses/profiling/`, the folder dbt keeps for SQL that belongs to the
-project but does not build anything in the warehouse. They are run with `psql`, so anyone can
-repeat them and get the same results.
+`dbt/webshop_analytics/analyses/profiling/`. This is the folder dbt keeps for SQL that
+belongs to the project, but does not build anything in the warehouse. I run them with `psql`,
+so the results can be repeated at any time.
 
 | File | Looks at |
 |---|---|
@@ -89,17 +93,22 @@ repeat them and get the same results.
 | `04_erp.sql` | Hungarian numbers and dates, VAT arithmetic, stock movements |
 | `05_marketing_web_ecb.sql` | ad report gaps and delays, web event duplicates, UTM spellings (the campaign tags in web links), ECB calendar |
 
-The work follows the usual levels of profiling. [SAS](https://sas.com/en_gb/insights/articles/data-management/what-is-data-profiling-and-how-does-it-make-big-data-easier.html)
-names four of them: column profiling, cross-column profiling, cross-table profiling and data
-rule validation.
+The work follows the usual levels of profiling.
+[SAS](https://sas.com/en_gb/insights/articles/data-management/what-is-data-profiling-and-how-does-it-make-big-data-easier.html)
+names four of them:
 
-Column profiling looks at one column at a time: how many values are empty, how many are
-different, and what shapes they have. Cross-table profiling checks whether related tables
-agree, for example whether every order line points to a product that exists. Data rule
-validation checks business rules, for example whether the VAT on an invoice really is 27 % of
-the net amount.
+- **Column profiling** looks at one column at a time: how many values are empty, how many are
+  different, and what shapes they have.
+- **Cross-column profiling** compares columns of the same table, for example whether the net
+  amount and the VAT add up to the gross amount.
+- **Cross-table profiling** checks whether related tables agree, for example whether every
+  order line points to a product that exists.
+- **Data rule validation** checks business rules, for example whether the VAT on an invoice
+  really is the net amount multiplied by the VAT rate.
 
-### A few techniques that do most of the work
+### Techniques
+
+Four small tricks do most of the work:
 
 ```sql
 -- Completeness: count empty values and placeholders per column
@@ -115,19 +124,21 @@ count(*) - count(distinct order_item_id)
 payload #>> '{data,object,order_reference}'
 ```
 
-The first query counts the placeholders described above, which a check for `null` would miss.
+**Completeness.** The first query counts the placeholders described above, which a check for
+`null` would miss.
 
-The second one is the most useful for formats. Thousands of phone numbers are impossible to
-read one by one, but if every digit becomes a 9, only the pattern is left. A `group by` then
-shows how many different shapes there are, and each shape can get its own cleaning rule.
+**Formats.** The second one is my favourite. Thousands of phone numbers are impossible to read
+one by one. But if every digit becomes a 9, only the pattern is left. A `group by` then shows
+how many different shapes there are, and each shape can get its own cleaning rule.
 
-The third one compares the number of rows with the number of different keys. If a table has
-100 rows but only 98 different order line ids, two rows are duplicates.
+**Uniqueness.** The third one compares the number of rows with the number of different keys.
+If a table has 100 rows, but only 98 different order line ids, two rows are duplicates.
 
-The fourth one reads a value from deep inside a JSON document, without flattening it first.
-This is how I could check the payment data before the staging models existed.
+**Nested JSON.** The fourth one reads a value from deep inside a JSON document, without
+flattening it first. This is how I could check the payment data before the staging models
+even existed.
 
-## What profiling showed
+## Findings
 
 | Source | What the data really looks like |
 |---|---|
@@ -138,24 +149,43 @@ This is how I could check the payment data before the staging models existed.
 | Web analytics | duplicate events, events arriving a day late, the same channel tagged under many names |
 | ECB | no exchange rates at weekends |
 
-Two things in this list are worth explaining, because they are about the structure of the
-data, not about errors. The shop sends one row per order status (paid, shipped, delivered), so
-counting rows would count the same order several times. And it sends a new customer row every
-time a customer changes something, so the model has to decide which version is valid at which
-time. Questions like these, about what one row means, are called questions of grain, and they
-shape the model more than any single error.
+A few numbers from the queries make this more concrete. The phone numbers come in more than
+fifteen different shapes. The countries are written in 35 different ways, and the product
+categories in 21. There are 159 duplicate order lines, 272 retried webhooks and 3,015
+duplicate web events. 35 order lines point to a product that does not exist, and 66 sales in
+the ERP are booked with the wrong sign. Every one of these numbers becomes a check later: the
+cleaning has to remove or fix exactly these rows.
 
-Not everything that looks wrong is an error, either. Stock count corrections in the ERP are
-negative on purpose, because they record goods that went missing. And the small VAT
-differences on some invoices turned out to be rounding only, so they are documented, but
-nothing has to be fixed. Profiling also prevents fixing things that are not broken.
+### Grain
 
-## What will be fixed where
+Two things in this list need a closer look, because they are about the structure of the data,
+and not about errors.
 
-Profiling shows two kinds of work. Mechanical fixes that never lose information belong in
-staging. Anything that needs a decision, a reference list or another table belongs in
-intermediate. This rule keeps staging simple and safe: it can always be checked against the
-raw data, because it only renames, converts types and flattens.
+The shop sends one row per order status (paid, shipped, delivered). So counting rows would
+count the same order several times. It also sends a new customer row every time a customer
+changes something, so the model has to decide which version is valid at which time.
+
+Questions like these, about what one row means, are called questions of grain. They shape the
+model more than any single error does.
+
+### False alarms
+
+Not everything that looks wrong is an error. Stock count corrections in the ERP are negative
+on purpose, because they record goods that went missing. And the small VAT differences on some
+invoices turned out to be rounding only. They are documented, but nothing has to be fixed.
+
+So profiling also protects me from fixing things that are not broken. That is a mistake that
+can cost as much time as a real bug.
+
+## Split
+
+Profiling shows two kinds of work, and the rule for splitting them is simple:
+
+- **Staging** gets the mechanical fixes that never lose information.
+- **Intermediate** gets everything that needs a decision, a reference list or another table.
+
+This rule keeps staging simple and safe. It can always be checked against the raw data,
+because it only renames, converts types and flattens.
 
 | Staging (rename, cast, flatten, nothing dropped) | Intermediate (clean, decide, conform) |
 |---|---|
@@ -170,15 +200,19 @@ raw data, because it only renames, converts types and flattens.
 | | convert all amounts to EUR with daily ECB rates |
 | | reconcile shop, payments and invoices |
 
-Quarantine means that a bad row is not deleted, but moved to a separate table where it can be
-reviewed. Reconcile means comparing the same money in different systems to see if they agree.
+Two words in the table need a short explanation. **Quarantine** means that a bad row is not
+deleted, but moved to a separate table, where it can be reviewed. **Reconcile** means
+comparing the same money in different systems, to see whether they agree.
 
-## How to run it
+## Run
 
 ```bash
 docker compose exec -T postgres psql -U webshop -d warehouse \
   < dbt/webshop_analytics/analyses/profiling/02_shop.sql
 ```
+
+This runs one profiling file against the warehouse. The other four files run the same way,
+and each query in them has a short comment that says what it checks.
 
 ## Learn more
 
